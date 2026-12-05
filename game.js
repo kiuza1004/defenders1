@@ -688,6 +688,58 @@ const CONFIG = {
   }
 })();
 
+const ENEMY_CUSTOM_STORAGE_KEY = 'defenders1_custom_enemies_v1';
+
+const ENEMY_VISUAL_OPTIONS = [
+  { id: 'bat', label: '🦇 그림자 박쥐형' },
+  { id: 'goblin', label: '👺 고블린형' },
+  { id: 'orc', label: '👹 오크 전사형' },
+  { id: 'berserker', label: '🪓 광전사 뿔형' },
+  { id: 'skeleton', label: '💀 스켈레톤 궁수형' },
+  { id: 'darkmage', label: '🧙 암흑 마법사형' },
+  { id: 'golem', label: '🗿 옵시디언 골렘형' },
+  { id: 'ironknight', label: '🛡️ 흑철 중갑기사형' },
+  { id: 'boss_troll', label: '👑 보스: 트롤 군주형' },
+  { id: 'boss_lich', label: '👑 보스: 리치 군주형' },
+  { id: 'boss_ifrit', label: '👑 보스: 화염 날개 군주형' },
+  { id: 'boss_dragon', label: '👑 보스: 빙룡 군주형' },
+  { id: 'boss_balrog', label: '👑 보스: 마왕 발록형' }
+];
+
+const ENEMY_ACCESSORY_OPTIONS = [
+  { id: 'none', label: '없음 (기본 외형)' },
+  { id: 'crown', label: '👑 황금 왕관' },
+  { id: 'horns', label: '😈 악마 뿔' },
+  { id: 'fireAura', label: '🔥 화염 오라' },
+  { id: 'iceAura', label: '❄️ 서리 오라' },
+  { id: 'halo', label: '✨ 황금 후광' }
+];
+
+const DEFAULT_ENEMIES = JSON.parse(JSON.stringify(CONFIG.ENEMIES));
+const DEFAULT_ENEMY_GUIDES = JSON.parse(JSON.stringify(CONFIG.LORE.enemyGuides));
+
+function escapeHtml(value) {
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function isValidHexColor(value) {
+  return typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value.trim());
+}
+
+function shadeHex(hex, delta) {
+  if (!isValidHexColor(hex)) return '#64748b';
+  const clean = hex.trim().slice(1);
+  const r = clamp(parseInt(clean.slice(0, 2), 16) + delta, 0, 255);
+  const g = clamp(parseInt(clean.slice(2, 4), 16) + delta, 0, 255);
+  const b = clamp(parseInt(clean.slice(4, 6), 16) + delta, 0, 255);
+  return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
+}
+
 /**
  * ============================================================================
  * Web Audio API 신디사이저 사운드 매니저 (외부 음원 없이 BGM + 전투 효과음 합성)
@@ -1101,8 +1153,11 @@ class DefendersGame {
     this.activeMenuTab = 'story';
     this.pausedBeforeMenu = false;
     this.hasStartedBattle = false;
+    this.customEnemies = {};
+    this.editingEnemyId = null;
     this.sound = new SoundManager();
 
+    this.loadCustomEnemies();
     this.resetState();
     this.bindEvents();
     this.syncSoundButton();
@@ -1209,6 +1264,7 @@ class DefendersGame {
       this.dom.menuTabs.addEventListener('click', (e) => {
         const btn = e.target && e.target.closest ? e.target.closest('.menu-tab-btn') : null;
         if (!btn || !btn.dataset.tab) return;
+        this.editingEnemyId = null;
         this.activeMenuTab = btn.dataset.tab;
         this.renderMenuTab(this.activeMenuTab);
       });
@@ -1301,6 +1357,20 @@ class DefendersGame {
     window.addEventListener('keydown', (e) => {
       if (this.phase === 'ended') return;
 
+      const targetTag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
+      const isTypingInput = targetTag === 'INPUT' || targetTag === 'TEXTAREA' || targetTag === 'SELECT';
+      if (isTypingInput) {
+        if (e.key === 'Escape' && this.menuOpen) {
+          if (this.editingEnemyId) {
+            this.editingEnemyId = null;
+            this.renderMenuTab('enemies');
+          } else {
+            this.closeGameMenu();
+          }
+        }
+        return;
+      }
+
       if (['1', '2', '3', '4'].includes(e.key)) {
         e.preventDefault();
         this.activateSkill(e.key);
@@ -1322,6 +1392,11 @@ class DefendersGame {
         this.showToast(muted ? '🔇 사운드 음소거' : '🔊 사운드 켜짐');
       } else if (e.key === 'Escape') {
         if (this.menuOpen) {
+          if (this.editingEnemyId) {
+            this.editingEnemyId = null;
+            this.renderMenuTab('enemies');
+            return;
+          }
           this.closeGameMenu();
           return;
         }
@@ -1413,6 +1488,7 @@ class DefendersGame {
   closeGameMenu() {
     if (!this.menuOpen || !this.dom.gameMenuModal) return;
     this.menuOpen = false;
+    this.editingEnemyId = null;
     this.dom.gameMenuModal.classList.add('hidden');
 
     if (!this.hasStartedBattle) {
@@ -1567,6 +1643,33 @@ class DefendersGame {
       `;
       container.appendChild(growthPanel);
     } else if (tab === 'enemies') {
+      if (this.editingEnemyId && CONFIG.ENEMIES[this.editingEnemyId]) {
+        this.renderEnemyEditor(container, this.editingEnemyId);
+        return;
+      }
+
+      const totalEnemies = Object.keys(CONFIG.ENEMIES).length;
+      const customCount = Object.keys(this.customEnemies || {}).length;
+
+      const toolbar = document.createElement('div');
+      toolbar.className = 'bestiary-toolbar';
+      toolbar.innerHTML = `
+        <div class="bestiary-toolbar-note">
+          🛠️ <strong>개별 캐릭터 커스텀 저장: ${customCount} / ${totalEnemies}종</strong> · 각 몬스터·보스를 개별 수정·저장하면 전투에 즉시 반영됩니다.
+        </div>
+        <div class="bestiary-toolbar-actions">
+          <button type="button" class="mini-action-btn danger-btn" id="resetAllEnemiesBtn">🔄 전체 기본값 초기화</button>
+        </div>
+      `;
+      const resetAllBtn = toolbar.querySelector('#resetAllEnemiesBtn');
+      if (resetAllBtn) {
+        resetAllBtn.addEventListener('click', () => {
+          this.resetAllCustomEnemies();
+          this.renderMenuTab('enemies');
+        });
+      }
+      container.appendChild(toolbar);
+
       const normalTitle = document.createElement('div');
       normalTitle.className = 'bestiary-section-title';
       normalTitle.textContent = '👾 일반 · 정예 몬스터 도감 (8종)';
@@ -1584,10 +1687,12 @@ class DefendersGame {
 
       for (const enemyCfg of Object.values(CONFIG.ENEMIES)) {
         const gInfo = CONFIG.LORE.enemyGuides[enemyCfg.id] || { role: '몬스터', desc: '' };
+        const isCustom = this.isEnemyCustomized(enemyCfg.id);
         const card = document.createElement('div');
-        card.className = `bestiary-card${enemyCfg.isBoss ? ' boss-card' : ''}`;
+        card.className = `bestiary-card${enemyCfg.isBoss ? ' boss-card' : ''}${isCustom ? ' custom-modified' : ''}`;
         const resistBadge =
           enemyCfg.rangedResist > 0 ? `🛡️원거리저항 ${Math.round(enemyCfg.rangedResist * 100)}%` : '🏹원거리 취약';
+        const customBadgeHtml = isCustom ? '<span class="custom-badge">✨ 커스텀</span>' : '';
 
         card.innerHTML = `
           <div class="bestiary-portrait">
@@ -1595,20 +1700,41 @@ class DefendersGame {
           </div>
           <div class="bestiary-info">
             <div class="bestiary-name-row">
-              <span class="bestiary-name">${enemyCfg.emoji} ${enemyCfg.name}</span>
-              <span class="bestiary-tag">${gInfo.role}</span>
+              <span class="bestiary-name">${escapeHtml(enemyCfg.emoji)} ${escapeHtml(enemyCfg.name)}${customBadgeHtml}</span>
+              <span class="bestiary-tag">${escapeHtml(gInfo.role)}</span>
             </div>
             <div class="guide-stat-chips">
-              <span class="guide-chip">❤️ 기본HP ${enemyCfg.maxHp}</span>
+              <span class="guide-chip">❤️ HP ${enemyCfg.maxHp}</span>
               <span class="guide-chip">⚔️ 공 ${enemyCfg.atk}</span>
-              <span class="guide-chip">🧱 저지소모 ${enemyCfg.blockWeight}</span>
+              <span class="guide-chip">🛡️ 방 ${enemyCfg.def}</span>
+              <span class="guide-chip">🧱 저지 ${enemyCfg.blockWeight}</span>
               <span class="guide-chip">${resistBadge}</span>
             </div>
-            <p class="bestiary-desc">${gInfo.desc}</p>
+            <p class="bestiary-desc">${escapeHtml(gInfo.desc)}</p>
+            <div class="bestiary-card-actions">
+              <button type="button" class="mini-action-btn edit-btn" data-action="edit">✏️ 개별 수정 · 저장</button>
+              ${isCustom ? '<button type="button" class="mini-action-btn danger-btn" data-action="reset">↺ 기본값 복원</button>' : ''}
+            </div>
           </div>
         `;
         const eCanvas = card.querySelector('.bestiary-canvas');
-        this.renderEnemyPortrait(eCanvas, enemyCfg);
+        this.renderEnemyPortrait(eCanvas, enemyCfg, 68);
+
+        const editBtn = card.querySelector('[data-action="edit"]');
+        if (editBtn) {
+          editBtn.addEventListener('click', () => {
+            this.editingEnemyId = enemyCfg.id;
+            this.renderMenuTab('enemies');
+          });
+        }
+        const resetBtn = card.querySelector('[data-action="reset"]');
+        if (resetBtn) {
+          resetBtn.addEventListener('click', () => {
+            this.resetSingleCustomEnemy(enemyCfg.id);
+            this.renderMenuTab('enemies');
+          });
+        }
+
         if (enemyCfg.isBoss) {
           bossGrid.appendChild(card);
         } else {
@@ -1620,6 +1746,494 @@ class DefendersGame {
       container.appendChild(bossTitle);
       container.appendChild(bossGrid);
     }
+  }
+
+  /**
+   * ============================================================================
+   * 몬스터 · 보스 개별 커스텀 저장 / 수정 / 불러오기 / 실시간 전장 반영
+   * ============================================================================
+   */
+  isEnemyCustomized(enemyId) {
+    return Boolean(this.customEnemies && this.customEnemies[enemyId]);
+  }
+
+  sanitizeEnemyDraft(enemyId, raw) {
+    const def = DEFAULT_ENEMIES[enemyId];
+    const defGuide = DEFAULT_ENEMY_GUIDES[enemyId] || { role: '몬스터', desc: '' };
+    const src = raw && typeof raw === 'object' ? raw : {};
+
+    const name = String(src.name == null ? def.name : src.name).trim().slice(0, 20) || def.name;
+    const emoji = String(src.emoji == null ? def.emoji : src.emoji).trim().slice(0, 4) || def.emoji;
+    const color = isValidHexColor(src.color) ? src.color.trim().toLowerCase() : def.color.toLowerCase();
+    const radius = Math.round(clamp(Number.isFinite(Number(src.radius)) ? Number(src.radius) : def.radius, 12, 48));
+    const visualType = DEFAULT_ENEMIES[src.visualType] ? src.visualType : def.id;
+    const validAcc = ENEMY_ACCESSORY_OPTIONS.some((o) => o.id === src.accessory);
+    const accessory = validAcc ? src.accessory : 'none';
+
+    const maxHp = Math.round(clamp(Number.isFinite(Number(src.maxHp)) ? Number(src.maxHp) : def.maxHp, 10, 999999));
+    const atk = Math.round(clamp(Number.isFinite(Number(src.atk)) ? Number(src.atk) : def.atk, 1, 99999));
+    const defStat = Math.round(clamp(Number.isFinite(Number(src.def)) ? Number(src.def) : def.def, 0, 9999));
+    const speed = Math.round(clamp(Number.isFinite(Number(src.speed)) ? Number(src.speed) : def.speed, 8, 220));
+    const range = Math.round(clamp(Number.isFinite(Number(src.range)) ? Number(src.range) : def.range, 20, 420));
+
+    let resistVal = Number.isFinite(Number(src.rangedResist)) ? Number(src.rangedResist) : def.rangedResist;
+    if (resistVal > 1) resistVal = resistVal / 100;
+    const rangedResist = Number(clamp(resistVal, 0, 0.9).toFixed(2));
+
+    const blockWeight = Math.round(
+      clamp(Number.isFinite(Number(src.blockWeight)) ? Number(src.blockWeight) : def.blockWeight, 1, 5)
+    );
+    const goldReward = Math.round(
+      clamp(Number.isFinite(Number(src.goldReward)) ? Number(src.goldReward) : def.goldReward, 1, 99999)
+    );
+    const desc = String(src.desc == null ? defGuide.desc : src.desc).trim().slice(0, 160) || defGuide.desc;
+
+    return {
+      name,
+      emoji,
+      color,
+      radius,
+      visualType,
+      accessory,
+      maxHp,
+      atk,
+      def: defStat,
+      speed,
+      range,
+      rangedResist,
+      blockWeight,
+      goldReward,
+      desc
+    };
+  }
+
+  applyEnemyOverride(enemyId, override) {
+    const cfg = CONFIG.ENEMIES[enemyId];
+    const def = DEFAULT_ENEMIES[enemyId];
+    if (!cfg || !def || !override) return;
+
+    cfg.name = override.name;
+    cfg.emoji = override.emoji;
+    cfg.color = override.color;
+    cfg.customColor = override.color.toLowerCase() !== def.color.toLowerCase();
+    cfg.radius = override.radius;
+    cfg.visualType = override.visualType;
+    cfg.accessory = override.accessory;
+    cfg.maxHp = override.maxHp;
+    cfg.atk = override.atk;
+    cfg.def = override.def;
+    cfg.speed = override.speed;
+    cfg.range = override.range;
+    cfg.rangedResist = override.rangedResist;
+    cfg.blockWeight = override.blockWeight;
+    cfg.goldReward = override.goldReward;
+
+    if (CONFIG.LORE.enemyGuides[enemyId]) {
+      CONFIG.LORE.enemyGuides[enemyId].desc = override.desc;
+    }
+
+    this.syncActiveEnemiesWithConfig(enemyId);
+  }
+
+  syncActiveEnemiesWithConfig(enemyId) {
+    if (!Array.isArray(this.enemies) || this.enemies.length === 0) return;
+    const cfg = CONFIG.ENEMIES[enemyId];
+    if (!cfg) return;
+
+    for (const enemy of this.enemies) {
+      if (enemy.type !== enemyId) continue;
+      const hpScale = enemy.hpScale || 1;
+      const atkScale = enemy.atkScale || 1;
+      const goldScale = enemy.goldScale || 1;
+      const defBonus = enemy.defBonus || 0;
+      const speedScale = enemy.speedScale || 1;
+
+      const hpRatio = enemy.maxHp > 0 ? clamp(enemy.hp / enemy.maxHp, 0.05, 1) : 1;
+      const nextMaxHp = Math.max(10, Math.round(cfg.maxHp * hpScale));
+
+      enemy.name = cfg.name;
+      enemy.emoji = cfg.emoji;
+      enemy.color = cfg.color;
+      enemy.customColor = Boolean(cfg.customColor);
+      enemy.radius = cfg.radius;
+      enemy.visualType = cfg.visualType || enemy.type;
+      enemy.accessory = cfg.accessory || 'none';
+      enemy.maxHp = nextMaxHp;
+      enemy.hp = Math.max(1, Math.round(nextMaxHp * hpRatio));
+      enemy.atk = Math.max(1, Math.round(cfg.atk * atkScale));
+      enemy.def = cfg.def + defBonus;
+      enemy.speed = cfg.speed * speedScale;
+      enemy.range = cfg.range;
+      enemy.rangedResist = cfg.rangedResist || 0;
+      enemy.blockWeight = cfg.blockWeight;
+      enemy.goldReward = Math.max(1, Math.round(cfg.goldReward * goldScale));
+    }
+  }
+
+  loadCustomEnemies() {
+    this.customEnemies = {};
+    try {
+      if (!window.localStorage) return;
+      const raw = window.localStorage.getItem(ENEMY_CUSTOM_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return;
+
+      for (const [enemyId, entry] of Object.entries(parsed)) {
+        if (!DEFAULT_ENEMIES[enemyId]) continue;
+        const clean = this.sanitizeEnemyDraft(enemyId, entry);
+        this.customEnemies[enemyId] = clean;
+        this.applyEnemyOverride(enemyId, clean);
+      }
+    } catch (_) {
+      this.customEnemies = {};
+    }
+  }
+
+  saveCustomEnemiesStorage() {
+    try {
+      if (!window.localStorage) return;
+      if (Object.keys(this.customEnemies).length === 0) {
+        window.localStorage.removeItem(ENEMY_CUSTOM_STORAGE_KEY);
+      } else {
+        window.localStorage.setItem(ENEMY_CUSTOM_STORAGE_KEY, JSON.stringify(this.customEnemies));
+      }
+    } catch (_) {
+      // 스토리지 비활성화 환경 안전 무시
+    }
+  }
+
+  saveSingleCustomEnemy(enemyId, rawDraft) {
+    if (!DEFAULT_ENEMIES[enemyId]) return null;
+    const clean = this.sanitizeEnemyDraft(enemyId, rawDraft);
+    this.customEnemies[enemyId] = clean;
+    this.applyEnemyOverride(enemyId, clean);
+    this.saveCustomEnemiesStorage();
+    if (this.sound) this.sound.playUpgrade();
+    this.showToast(`💾 ${clean.emoji} ${clean.name} 저장 완료! 게임에 즉시 적용됩니다.`);
+    return clean;
+  }
+
+  resetSingleCustomEnemy(enemyId) {
+    const def = DEFAULT_ENEMIES[enemyId];
+    if (!def) return;
+    delete this.customEnemies[enemyId];
+    Object.assign(CONFIG.ENEMIES[enemyId], JSON.parse(JSON.stringify(def)), {
+      visualType: enemyId,
+      accessory: 'none',
+      customColor: false
+    });
+    if (DEFAULT_ENEMY_GUIDES[enemyId]) {
+      CONFIG.LORE.enemyGuides[enemyId] = JSON.parse(JSON.stringify(DEFAULT_ENEMY_GUIDES[enemyId]));
+    }
+    this.syncActiveEnemiesWithConfig(enemyId);
+    this.saveCustomEnemiesStorage();
+    this.showToast(`↺ ${def.emoji} ${def.name} 기본값으로 복원되었습니다.`);
+  }
+
+  resetAllCustomEnemies() {
+    for (const enemyId of Object.keys(DEFAULT_ENEMIES)) {
+      const def = DEFAULT_ENEMIES[enemyId];
+      Object.assign(CONFIG.ENEMIES[enemyId], JSON.parse(JSON.stringify(def)), {
+        visualType: enemyId,
+        accessory: 'none',
+        customColor: false
+      });
+      if (DEFAULT_ENEMY_GUIDES[enemyId]) {
+        CONFIG.LORE.enemyGuides[enemyId] = JSON.parse(JSON.stringify(DEFAULT_ENEMY_GUIDES[enemyId]));
+      }
+      this.syncActiveEnemiesWithConfig(enemyId);
+    }
+    this.customEnemies = {};
+    this.saveCustomEnemiesStorage();
+    this.showToast('🔄 모든 몬스터·보스 도감이 기본값으로 초기화되었습니다.');
+  }
+
+  exportSingleEnemyJson(enemyId, rawDraft) {
+    const clean = this.sanitizeEnemyDraft(enemyId, rawDraft);
+    const payload = {
+      app: 'defenders1',
+      version: 1,
+      enemyId,
+      character: clean
+    };
+    try {
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `defenders1_${enemyId}_custom.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+      this.showToast(`📥 ${clean.name} 파일(${a.download}) 저장 완료!`);
+    } catch (_) {
+      this.showToast('파일 저장을 지원하지 않는 환경입니다.');
+    }
+  }
+
+  importSingleEnemyJson(enemyId, file, onLoaded) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || ''));
+        const source = parsed && parsed.character ? parsed.character : parsed;
+        const clean = this.sanitizeEnemyDraft(enemyId, source);
+        if (typeof onLoaded === 'function') onLoaded(clean);
+        this.showToast(`📂 ${clean.emoji} ${clean.name} 설정을 불러왔습니다. 저장 버튼을 눌러 적용하세요.`);
+      } catch (_) {
+        this.showToast('⚠️ 올바른 캐릭터 JSON 파일이 아닙니다.');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  renderEnemyEditor(container, enemyId) {
+    const cfg = CONFIG.ENEMIES[enemyId];
+    const gInfo = CONFIG.LORE.enemyGuides[enemyId] || { role: '몬스터', desc: '' };
+    if (!cfg) return;
+
+    const visualOptionsHtml = ENEMY_VISUAL_OPTIONS.map(
+      (opt) =>
+        `<option value="${opt.id}"${(cfg.visualType || cfg.id) === opt.id ? ' selected' : ''}>${escapeHtml(opt.label)}</option>`
+    ).join('');
+
+    const accOptionsHtml = ENEMY_ACCESSORY_OPTIONS.map(
+      (opt) =>
+        `<option value="${opt.id}"${(cfg.accessory || 'none') === opt.id ? ' selected' : ''}>${escapeHtml(opt.label)}</option>`
+    ).join('');
+
+    const panel = document.createElement('div');
+    panel.className = 'enemy-editor-panel';
+    panel.innerHTML = `
+      <div class="editor-header">
+        <div class="editor-title">✏️ 개별 캐릭터 편집 — ${escapeHtml(cfg.emoji)} ${escapeHtml(cfg.name)} (${cfg.isBoss ? '군주 보스' : '몬스터'})</div>
+        <button type="button" class="mini-action-btn" id="editorBackTopBtn">← 도감 목록</button>
+      </div>
+
+      <div class="editor-layout">
+        <div class="editor-preview-box">
+          <canvas class="editor-preview-canvas" id="editorPreviewCanvas" width="120" height="120"></canvas>
+          <div class="editor-preview-name" id="editorPreviewName">${escapeHtml(cfg.emoji)} ${escapeHtml(cfg.name)}</div>
+          <div class="bestiary-toolbar-note" id="editorPreviewMeta">크기 ${cfg.radius} · HP ${cfg.maxHp} · 공격 ${cfg.atk}</div>
+        </div>
+
+        <div class="editor-form-grid">
+          <div class="editor-field">
+            <label for="edName">캐릭터 이름</label>
+            <input id="edName" type="text" maxlength="20" value="${escapeHtml(cfg.name)}" />
+          </div>
+          <div class="editor-field">
+            <label for="edEmoji">아이콘 (이모지)</label>
+            <input id="edEmoji" type="text" maxlength="4" value="${escapeHtml(cfg.emoji)}" />
+          </div>
+          <div class="editor-field">
+            <label for="edColor">테마 색상</label>
+            <input id="edColor" type="color" value="${escapeHtml(isValidHexColor(cfg.color) ? cfg.color : '#22c55e')}" />
+          </div>
+
+          <div class="editor-field">
+            <label for="edVisualType">외형 모델</label>
+            <select id="edVisualType">${visualOptionsHtml}</select>
+          </div>
+          <div class="editor-field">
+            <label for="edAccessory">특수 장식 · 오라</label>
+            <select id="edAccessory">${accOptionsHtml}</select>
+          </div>
+          <div class="editor-field">
+            <label for="edRadius">캐릭터 크기 (12~48)</label>
+            <input id="edRadius" type="number" min="12" max="48" step="1" value="${cfg.radius}" />
+          </div>
+
+          <div class="editor-field">
+            <label for="edMaxHp">기본 체력 HP</label>
+            <input id="edMaxHp" type="number" min="10" max="999999" step="10" value="${cfg.maxHp}" />
+          </div>
+          <div class="editor-field">
+            <label for="edAtk">기본 공격력 ATK</label>
+            <input id="edAtk" type="number" min="1" max="99999" step="1" value="${cfg.atk}" />
+          </div>
+          <div class="editor-field">
+            <label for="edDef">기본 방어력 DEF</label>
+            <input id="edDef" type="number" min="0" max="9999" step="1" value="${cfg.def}" />
+          </div>
+
+          <div class="editor-field">
+            <label for="edSpeed">이동 속도 (8~220)</label>
+            <input id="edSpeed" type="number" min="8" max="220" step="2" value="${cfg.speed}" />
+          </div>
+          <div class="editor-field">
+            <label for="edRange">사거리 (20~420)</label>
+            <input id="edRange" type="number" min="20" max="420" step="5" value="${cfg.range}" />
+          </div>
+          <div class="editor-field">
+            <label for="edRangedResist">원거리 저항 % (0~90)</label>
+            <input id="edRangedResist" type="number" min="0" max="90" step="5" value="${Math.round((cfg.rangedResist || 0) * 100)}" />
+          </div>
+
+          <div class="editor-field">
+            <label for="edBlockWeight">저지 소모 (1~5)</label>
+            <input id="edBlockWeight" type="number" min="1" max="5" step="1" value="${cfg.blockWeight}" />
+          </div>
+          <div class="editor-field">
+            <label for="edGoldReward">기본 골드 보상</label>
+            <input id="edGoldReward" type="number" min="1" max="99999" step="5" value="${cfg.goldReward}" />
+          </div>
+          <div class="editor-field">
+            <label>캐릭터 ID</label>
+            <input type="text" value="${escapeHtml(enemyId)}" disabled />
+          </div>
+
+          <div class="editor-field full-span">
+            <label for="edDesc">도감 설명</label>
+            <input id="edDesc" type="text" maxlength="160" value="${escapeHtml(gInfo.desc)}" />
+          </div>
+        </div>
+      </div>
+
+      <div class="editor-actions">
+        <div class="editor-actions-left">
+          <button type="button" class="mini-action-btn" id="editorExportBtn">📥 파일 저장(.json)</button>
+          <button type="button" class="mini-action-btn" id="editorImportBtn">📂 파일 불러오기</button>
+          <input type="file" id="editorImportInput" accept=".json,application/json" style="display:none;" />
+          <button type="button" class="mini-action-btn danger-btn" id="editorResetOneBtn">↺ 기본값 복원</button>
+        </div>
+        <div class="editor-actions-right">
+          <button type="button" class="mini-action-btn" id="editorCancelBtn">← 취소</button>
+          <button type="button" class="mini-action-btn edit-btn" id="editorSaveBtn">💾 이 캐릭터 저장 · 게임 적용</button>
+        </div>
+      </div>
+    `;
+
+    container.appendChild(panel);
+
+    const fields = {
+      name: panel.querySelector('#edName'),
+      emoji: panel.querySelector('#edEmoji'),
+      color: panel.querySelector('#edColor'),
+      visualType: panel.querySelector('#edVisualType'),
+      accessory: panel.querySelector('#edAccessory'),
+      radius: panel.querySelector('#edRadius'),
+      maxHp: panel.querySelector('#edMaxHp'),
+      atk: panel.querySelector('#edAtk'),
+      def: panel.querySelector('#edDef'),
+      speed: panel.querySelector('#edSpeed'),
+      range: panel.querySelector('#edRange'),
+      rangedResist: panel.querySelector('#edRangedResist'),
+      blockWeight: panel.querySelector('#edBlockWeight'),
+      goldReward: panel.querySelector('#edGoldReward'),
+      desc: panel.querySelector('#edDesc')
+    };
+
+    const previewCanvas = panel.querySelector('#editorPreviewCanvas');
+    const previewName = panel.querySelector('#editorPreviewName');
+    const previewMeta = panel.querySelector('#editorPreviewMeta');
+
+    const readDraft = () =>
+      this.sanitizeEnemyDraft(enemyId, {
+        name: fields.name.value,
+        emoji: fields.emoji.value,
+        color: fields.color.value,
+        visualType: fields.visualType.value,
+        accessory: fields.accessory.value,
+        radius: Number(fields.radius.value),
+        maxHp: Number(fields.maxHp.value),
+        atk: Number(fields.atk.value),
+        def: Number(fields.def.value),
+        speed: Number(fields.speed.value),
+        range: Number(fields.range.value),
+        rangedResist: Number(fields.rangedResist.value) / 100,
+        blockWeight: Number(fields.blockWeight.value),
+        goldReward: Number(fields.goldReward.value),
+        desc: fields.desc.value
+      });
+
+    const applyDraftToInputs = (draft) => {
+      fields.name.value = draft.name;
+      fields.emoji.value = draft.emoji;
+      fields.color.value = draft.color;
+      fields.visualType.value = draft.visualType;
+      fields.accessory.value = draft.accessory;
+      fields.radius.value = String(draft.radius);
+      fields.maxHp.value = String(draft.maxHp);
+      fields.atk.value = String(draft.atk);
+      fields.def.value = String(draft.def);
+      fields.speed.value = String(draft.speed);
+      fields.range.value = String(draft.range);
+      fields.rangedResist.value = String(Math.round(draft.rangedResist * 100));
+      fields.blockWeight.value = String(draft.blockWeight);
+      fields.goldReward.value = String(draft.goldReward);
+      fields.desc.value = draft.desc;
+    };
+
+    const updatePreview = () => {
+      const draft = readDraft();
+      const def = DEFAULT_ENEMIES[enemyId];
+      previewName.textContent = `${draft.emoji} ${draft.name}`;
+      previewMeta.textContent = `크기 ${draft.radius} · HP ${draft.maxHp} · 공격 ${draft.atk} · 저항 ${Math.round(draft.rangedResist * 100)}%`;
+      this.renderEnemyPortrait(
+        previewCanvas,
+        {
+          id: enemyId,
+          isBoss: Boolean(cfg.isBoss),
+          color: draft.color,
+          customColor: draft.color.toLowerCase() !== def.color.toLowerCase(),
+          radius: draft.radius,
+          visualType: draft.visualType,
+          accessory: draft.accessory
+        },
+        120
+      );
+    };
+
+    for (const el of Object.values(fields)) {
+      if (!el) continue;
+      el.addEventListener('input', updatePreview);
+      el.addEventListener('change', updatePreview);
+    }
+
+    const backToList = () => {
+      this.editingEnemyId = null;
+      this.renderMenuTab('enemies');
+    };
+
+    panel.querySelector('#editorBackTopBtn').addEventListener('click', backToList);
+    panel.querySelector('#editorCancelBtn').addEventListener('click', backToList);
+
+    panel.querySelector('#editorSaveBtn').addEventListener('click', () => {
+      this.saveSingleCustomEnemy(enemyId, readDraft());
+      this.editingEnemyId = null;
+      this.renderMenuTab('enemies');
+    });
+
+    panel.querySelector('#editorResetOneBtn').addEventListener('click', () => {
+      this.resetSingleCustomEnemy(enemyId);
+      const restored = this.sanitizeEnemyDraft(enemyId, CONFIG.ENEMIES[enemyId]);
+      applyDraftToInputs(restored);
+      updatePreview();
+    });
+
+    panel.querySelector('#editorExportBtn').addEventListener('click', () => {
+      this.exportSingleEnemyJson(enemyId, readDraft());
+    });
+
+    const importInput = panel.querySelector('#editorImportInput');
+    panel.querySelector('#editorImportBtn').addEventListener('click', () => {
+      importInput.value = '';
+      importInput.click();
+    });
+    importInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      this.importSingleEnemyJson(enemyId, file, (loadedDraft) => {
+        applyDraftToInputs(loadedDraft);
+        updatePreview();
+      });
+    });
+
+    updatePreview();
   }
 
   renderHeroPortrait(canvas, heroType) {
@@ -1642,10 +2256,9 @@ class DefendersGame {
     pctx.restore();
   }
 
-  renderEnemyPortrait(canvas, enemyCfg) {
+  renderEnemyPortrait(canvas, enemyCfg, size = 68) {
     if (!canvas) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const size = 68;
     canvas.width = size * dpr;
     canvas.height = size * dpr;
     const pctx = canvas.getContext('2d');
@@ -1654,12 +2267,22 @@ class DefendersGame {
     pctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     pctx.clearRect(0, 0, size, size);
     pctx.save();
-    pctx.translate(size * 0.52, size * 0.58);
-    const scale = enemyCfg.isBoss ? 1.06 : 1.22;
-    pctx.scale(scale, scale);
+    pctx.translate(size * 0.52, size * 0.6);
+    const sizeRatio = size / 68;
+    const radiusScale = clamp((enemyCfg.radius || 20) / (enemyCfg.isBoss ? 34 : 20), 0.78, 1.32);
+    const baseScale = enemyCfg.isBoss ? 1.02 : 1.18;
+    pctx.scale(baseScale * sizeRatio * radiusScale, baseScale * sizeRatio * radiusScale);
     this.drawEnemyBody(
       pctx,
-      { uid: 3, type: enemyCfg.id, color: enemyCfg.color, isBoss: Boolean(enemyCfg.isBoss) },
+      {
+        uid: 3,
+        type: enemyCfg.id,
+        visualType: enemyCfg.visualType || enemyCfg.id,
+        accessory: enemyCfg.accessory || 'none',
+        color: enemyCfg.color,
+        customColor: Boolean(enemyCfg.customColor),
+        isBoss: Boolean(enemyCfg.isBoss)
+      },
       1.2,
       0,
       0
@@ -1720,6 +2343,7 @@ class DefendersGame {
     const hpScale = 1 + w * 0.28 + Math.pow(w, 1.65) * 0.036;
     const atkScale = 1 + w * 0.17 + Math.pow(w, 1.45) * 0.022;
     const goldScale = 1 + w * 0.32 + Math.pow(w, 1.52) * 0.072;
+    const speedScale = 1 + Math.min(0.38, w * 0.0045);
     const defBonus = Math.floor(w * 2.4);
     const maxHp = Math.round(cfg.maxHp * hpScale);
 
@@ -1731,10 +2355,13 @@ class DefendersGame {
     this.enemies.push({
       uid: this.nextEntityId++,
       type: enemyType,
+      visualType: cfg.visualType || enemyType,
+      accessory: cfg.accessory || 'none',
       isBoss: Boolean(cfg.isBoss),
       name: cfg.name,
       emoji: cfg.emoji,
       color: cfg.color,
+      customColor: Boolean(cfg.customColor),
       radius: cfg.radius,
       lane,
       x: forcedX !== null ? forcedX : CONFIG.CANVAS.spawnX,
@@ -1743,7 +2370,7 @@ class DefendersGame {
       hp: maxHp,
       atk: Math.round(cfg.atk * atkScale),
       def: cfg.def + defBonus,
-      speed: cfg.speed * (1 + Math.min(0.38, w * 0.0045)),
+      speed: cfg.speed * speedScale,
       range: cfg.range,
       attackInterval: cfg.attackInterval,
       attackCooldown: 0.25,
@@ -1761,7 +2388,11 @@ class DefendersGame {
       skillInterval: cfg.skillInterval || 0,
       skillTimer: cfg.skillInterval ? cfg.skillInterval * 0.65 : 0,
       skillCfg: cfg,
-      atkScale
+      hpScale,
+      atkScale,
+      goldScale,
+      speedScale,
+      defBonus
     });
   }
 
@@ -4020,13 +4651,43 @@ class DefendersGame {
   }
 
   drawEnemyBody(ctx, enemy, nowSec, stride, swing) {
-    if (enemy.type === 'bat') {
+    const model = enemy.visualType || enemy.type;
+    const acc = enemy.accessory || 'none';
+    const useCustom = Boolean(enemy.customColor && isValidHexColor(enemy.color));
+    const cLight = useCustom ? shadeHex(enemy.color, 38) : null;
+    const cBase = useCustom ? enemy.color : null;
+    const cDark = useCustom ? shadeHex(enemy.color, -46) : null;
+
+    // 배경 오라 (화염 / 서리)
+    if (acc === 'fireAura' || acc === 'iceAura') {
+      const isFire = acc === 'fireAura';
+      const pulse = 1 + Math.sin(nowSec * 7 + (enemy.uid || 1)) * 0.08;
+      ctx.save();
+      const auraGrad = ctx.createRadialGradient(0, -2, 3, 0, -2, 23 * pulse);
+      auraGrad.addColorStop(0, isFire ? 'rgba(251, 146, 60, 0.55)' : 'rgba(125, 211, 252, 0.52)');
+      auraGrad.addColorStop(0.65, isFire ? 'rgba(239, 68, 68, 0.25)' : 'rgba(56, 189, 248, 0.24)');
+      auraGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = auraGrad;
+      ctx.beginPath();
+      ctx.arc(0, -2, 23 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = isFire ? '#fb923c' : '#7dd3fc';
+      ctx.lineWidth = 1.3;
+      ctx.globalAlpha = 0.75;
+      ctx.beginPath();
+      ctx.arc(0, -2, 18.5 * pulse, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (model === 'bat') {
       const flap = Math.sin(nowSec * 19 + enemy.uid) * 10.5;
       const wingGrad = ctx.createLinearGradient(-22, -12, 22, 8);
-      wingGrad.addColorStop(0, '#4338ca');
-      wingGrad.addColorStop(1, '#1e1b4b');
+      wingGrad.addColorStop(0, useCustom ? cBase : '#4338ca');
+      wingGrad.addColorStop(1, useCustom ? cDark : '#1e1b4b');
       ctx.fillStyle = wingGrad;
-      ctx.strokeStyle = '#38bdf8';
+      ctx.strokeStyle = useCustom ? cLight : '#38bdf8';
       ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.moveTo(0, -2);
@@ -4040,8 +4701,8 @@ class DefendersGame {
 
       // 통통하고 귀여운 박쥐 몸통 + 쫑긋 귀
       const batBody = ctx.createRadialGradient(-2, -3, 1, 0, 0, 9.5);
-      batBody.addColorStop(0, '#4f46e5');
-      batBody.addColorStop(1, '#1e1b4b');
+      batBody.addColorStop(0, useCustom ? cLight : '#4f46e5');
+      batBody.addColorStop(1, useCustom ? cDark : '#1e1b4b');
       ctx.fillStyle = batBody;
       ctx.strokeStyle = '#0f172a';
       ctx.beginPath();
@@ -4064,14 +4725,14 @@ class DefendersGame {
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(-3.4, 3.2, 1.5, 2.4);
       ctx.fillRect(0.2, 3.2, 1.5, 2.4);
-    } else if (enemy.type === 'goblin') {
-      ctx.fillStyle = '#3f6212';
+    } else if (model === 'goblin') {
+      ctx.fillStyle = useCustom ? cDark : '#3f6212';
       ctx.beginPath();
       ctx.ellipse(-3.5 + stride * 0.4, 15, 3.4, 2.6, 0, 0, Math.PI * 2);
       ctx.ellipse(3.5 - stride * 0.4, 15, 3.4, 2.6, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = '#92400e';
+      ctx.fillStyle = useCustom ? cDark : '#92400e';
       ctx.strokeStyle = '#451a03';
       ctx.lineWidth = 1.2;
       ctx.beginPath();
@@ -4084,11 +4745,11 @@ class DefendersGame {
       ctx.stroke();
 
       const gobSkin = ctx.createRadialGradient(-2, -12, 1, 0, -9.5, 9.5);
-      gobSkin.addColorStop(0, '#86efac');
-      gobSkin.addColorStop(0.7, '#22c55e');
-      gobSkin.addColorStop(1, '#15803d');
+      gobSkin.addColorStop(0, useCustom ? cLight : '#86efac');
+      gobSkin.addColorStop(0.7, useCustom ? cBase : '#22c55e');
+      gobSkin.addColorStop(1, useCustom ? cDark : '#15803d');
       ctx.fillStyle = gobSkin;
-      ctx.strokeStyle = '#14532d';
+      ctx.strokeStyle = useCustom ? cDark : '#14532d';
       ctx.beginPath();
       ctx.ellipse(0, -9.5, 8.6, 7.6, 0, 0, Math.PI * 2);
       ctx.fill();
@@ -4122,8 +4783,8 @@ class DefendersGame {
       ctx.fill();
       ctx.stroke();
       ctx.restore();
-    } else if (enemy.type === 'orc' || enemy.type === 'berserker') {
-      const isZerk = enemy.type === 'berserker';
+    } else if (model === 'orc' || model === 'berserker') {
+      const isZerk = model === 'berserker';
       ctx.fillStyle = '#292524';
       ctx.beginPath();
       ctx.ellipse(-4.5 + stride * 0.4, 15.5, 4.2, 3, 0, 0, Math.PI * 2);
@@ -4131,8 +4792,8 @@ class DefendersGame {
       ctx.fill();
 
       const torsoGrad = ctx.createLinearGradient(-10, -4, 10, 14);
-      torsoGrad.addColorStop(0, isZerk ? '#be123c' : '#c2410c');
-      torsoGrad.addColorStop(1, isZerk ? '#4c0519' : '#431407');
+      torsoGrad.addColorStop(0, useCustom ? cBase : isZerk ? '#be123c' : '#c2410c');
+      torsoGrad.addColorStop(1, useCustom ? cDark : isZerk ? '#4c0519' : '#431407');
       ctx.fillStyle = torsoGrad;
       ctx.strokeStyle = '#1c1917';
       ctx.lineWidth = 1.3;
@@ -4146,8 +4807,8 @@ class DefendersGame {
       ctx.stroke();
 
       const headGrad = ctx.createRadialGradient(-2, -13, 1.5, 0, -10.5, 10);
-      headGrad.addColorStop(0, isZerk ? '#fda4af' : '#a3e635');
-      headGrad.addColorStop(1, isZerk ? '#e11d48' : '#4d7c0f');
+      headGrad.addColorStop(0, useCustom ? cLight : isZerk ? '#fda4af' : '#a3e635');
+      headGrad.addColorStop(1, useCustom ? cBase : isZerk ? '#e11d48' : '#4d7c0f');
       ctx.fillStyle = headGrad;
       ctx.strokeStyle = '#1c1917';
       ctx.beginPath();
@@ -4193,7 +4854,7 @@ class DefendersGame {
       ctx.moveTo(0, -11);
       ctx.lineTo(0, 10);
       ctx.stroke();
-      ctx.fillStyle = isZerk ? '#fb7185' : '#e2e8f0';
+      ctx.fillStyle = useCustom ? cLight : isZerk ? '#fb7185' : '#e2e8f0';
       ctx.strokeStyle = '#334155';
       ctx.lineWidth = 1.1;
       ctx.beginPath();
@@ -4204,9 +4865,9 @@ class DefendersGame {
       ctx.fill();
       ctx.stroke();
       ctx.restore();
-    } else if (enemy.type === 'skeleton') {
-      ctx.fillStyle = '#334155';
-      ctx.strokeStyle = '#0f172a';
+    } else if (model === 'skeleton') {
+      ctx.fillStyle = useCustom ? cDark : '#334155';
+      ctx.strokeStyle = useCustom ? cLight : '#0f172a';
       ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.moveTo(-6.5, -4);
@@ -4217,7 +4878,7 @@ class DefendersGame {
       ctx.fill();
       ctx.stroke();
 
-      ctx.strokeStyle = '#f8fafc';
+      ctx.strokeStyle = useCustom ? cLight : '#f8fafc';
       ctx.lineWidth = 1.8;
       for (let r = 0; r < 3; r++) {
         ctx.beginPath();
@@ -4227,8 +4888,8 @@ class DefendersGame {
       }
 
       const skullGrad = ctx.createRadialGradient(-2, -13, 1.5, 0, -10.5, 9);
-      skullGrad.addColorStop(0, '#ffffff');
-      skullGrad.addColorStop(1, '#cbd5e1');
+      skullGrad.addColorStop(0, useCustom ? cLight : '#ffffff');
+      skullGrad.addColorStop(1, useCustom ? cBase : '#cbd5e1');
       ctx.fillStyle = skullGrad;
       ctx.strokeStyle = '#334155';
       ctx.beginPath();
@@ -4236,20 +4897,20 @@ class DefendersGame {
       ctx.fill();
       ctx.stroke();
 
-      this.drawGlossyEye(ctx, -4.0, -10.5, 2.0, 2.3, '#a855f7', false, false);
-      this.drawGlossyEye(ctx, 1.4, -10.5, 1.8, 2.2, '#a855f7', false, false);
+      this.drawGlossyEye(ctx, -4.0, -10.5, 2.0, 2.3, useCustom ? cDark : '#a855f7', false, false);
+      this.drawGlossyEye(ctx, 1.4, -10.5, 1.8, 2.2, useCustom ? cDark : '#a855f7', false, false);
 
-      ctx.strokeStyle = '#e2e8f0';
+      ctx.strokeStyle = useCustom ? cLight : '#e2e8f0';
       ctx.lineWidth = 2.2;
       ctx.beginPath();
       ctx.arc(-6, 1, 10.5, Math.PI * 0.65, Math.PI * 1.35);
       ctx.stroke();
-    } else if (enemy.type === 'darkmage') {
+    } else if (model === 'darkmage') {
       const cloakGrad = ctx.createLinearGradient(-8, -4, 10, 17);
-      cloakGrad.addColorStop(0, '#581c87');
-      cloakGrad.addColorStop(1, '#1e1b4b');
+      cloakGrad.addColorStop(0, useCustom ? cBase : '#581c87');
+      cloakGrad.addColorStop(1, useCustom ? cDark : '#1e1b4b');
       ctx.fillStyle = cloakGrad;
-      ctx.strokeStyle = '#c084fc';
+      ctx.strokeStyle = useCustom ? cLight : '#c084fc';
       ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.moveTo(-6.5, -4);
@@ -4266,8 +4927,8 @@ class DefendersGame {
       ctx.fill();
 
       // 스타일리시한 큰 마법사 모자
-      ctx.fillStyle = '#6b21a8';
-      ctx.strokeStyle = '#d8b4fe';
+      ctx.fillStyle = useCustom ? cBase : '#6b21a8';
+      ctx.strokeStyle = useCustom ? cLight : '#d8b4fe';
       ctx.lineWidth = 1.1;
       ctx.beginPath();
       ctx.moveTo(-12.5, -13);
@@ -4277,25 +4938,25 @@ class DefendersGame {
       ctx.fill();
       ctx.stroke();
 
-      this.drawGlossyEye(ctx, -3.8, -10, 1.8, 2.1, '#e879f9', false, false);
-      this.drawGlossyEye(ctx, 1.2, -10, 1.7, 2.0, '#e879f9', false, false);
+      this.drawGlossyEye(ctx, -3.8, -10, 1.8, 2.1, useCustom ? cLight : '#e879f9', false, false);
+      this.drawGlossyEye(ctx, 1.2, -10, 1.7, 2.0, useCustom ? cLight : '#e879f9', false, false);
 
       const orbPulse = Math.sin(nowSec * 6 + enemy.uid) * 1.8;
       const orbGrad = ctx.createRadialGradient(-14, -4 + orbPulse, 1, -13, -3 + orbPulse, 5);
       orbGrad.addColorStop(0, '#ffffff');
-      orbGrad.addColorStop(0.5, '#e879f9');
-      orbGrad.addColorStop(1, '#7e22ce');
+      orbGrad.addColorStop(0.5, useCustom ? cLight : '#e879f9');
+      orbGrad.addColorStop(1, useCustom ? cDark : '#7e22ce');
       ctx.fillStyle = orbGrad;
       ctx.beginPath();
       ctx.arc(-13, -3 + orbPulse, 4.6, 0, Math.PI * 2);
       ctx.fill();
-    } else if (enemy.type === 'golem' || enemy.type === 'ironknight') {
-      const isKnight = enemy.type === 'ironknight';
+    } else if (model === 'golem' || model === 'ironknight') {
+      const isKnight = model === 'ironknight';
       const bodyGrad = ctx.createLinearGradient(-12, -8, 12, 14);
-      bodyGrad.addColorStop(0, isKnight ? '#64748b' : '#5b21b6');
-      bodyGrad.addColorStop(1, isKnight ? '#1e293b' : '#1e1b4b');
+      bodyGrad.addColorStop(0, useCustom ? cBase : isKnight ? '#64748b' : '#5b21b6');
+      bodyGrad.addColorStop(1, useCustom ? cDark : isKnight ? '#1e293b' : '#1e1b4b');
       ctx.fillStyle = bodyGrad;
-      ctx.strokeStyle = isKnight ? '#cbd5e1' : '#c084fc';
+      ctx.strokeStyle = useCustom ? cLight : isKnight ? '#cbd5e1' : '#c084fc';
       ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.moveTo(-11.5, -7);
@@ -4306,7 +4967,7 @@ class DefendersGame {
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = isKnight ? '#475569' : '#4c1d95';
+      ctx.fillStyle = useCustom ? cBase : isKnight ? '#475569' : '#4c1d95';
       ctx.beginPath();
       ctx.arc(0, -12, 8.2, 0, Math.PI * 2);
       ctx.fill();
@@ -4315,15 +4976,15 @@ class DefendersGame {
       this.drawGlossyEye(ctx, -4.2, -12.2, 1.8, 2.0, isKnight ? '#ef4444' : '#e879f9', false, true);
       this.drawGlossyEye(ctx, 1.2, -12.2, 1.7, 1.9, isKnight ? '#ef4444' : '#e879f9', false, true);
 
-      ctx.fillStyle = isKnight ? '#f43f5e' : '#e879f9';
+      ctx.fillStyle = useCustom ? cLight : isKnight ? '#f43f5e' : '#e879f9';
       ctx.beginPath();
       ctx.arc(0, 2.5, 3.8, 0, Math.PI * 2);
       ctx.fill();
 
       if (isKnight) {
         const shGrad = ctx.createLinearGradient(-16, -6, -9, 13);
-        shGrad.addColorStop(0, '#94a3b8');
-        shGrad.addColorStop(1, '#1e293b');
+        shGrad.addColorStop(0, useCustom ? cLight : '#94a3b8');
+        shGrad.addColorStop(1, useCustom ? cDark : '#1e293b');
         ctx.fillStyle = shGrad;
         ctx.strokeStyle = '#f1f5f9';
         ctx.fillRect(-16, -6, 6.8, 17);
@@ -4332,10 +4993,10 @@ class DefendersGame {
     } else {
       // 5대 보스 고유 정밀·카리스마·귀여운 치비 군주 일러스트
       const wingFlap = Math.sin(nowSec * 5.2) * 4.5;
-      if (enemy.type === 'boss_balrog' || enemy.type === 'boss_dragon' || enemy.type === 'boss_ifrit') {
+      if (model === 'boss_balrog' || model === 'boss_dragon' || model === 'boss_ifrit') {
         const wGrad = ctx.createLinearGradient(2, -16, 24, 10);
-        wGrad.addColorStop(0, enemy.type === 'boss_dragon' ? '#22d3ee' : '#ef4444');
-        wGrad.addColorStop(1, enemy.type === 'boss_dragon' ? '#164e63' : '#450a0a');
+        wGrad.addColorStop(0, useCustom ? cBase : model === 'boss_dragon' ? '#22d3ee' : '#ef4444');
+        wGrad.addColorStop(1, useCustom ? cDark : model === 'boss_dragon' ? '#164e63' : '#450a0a');
         ctx.fillStyle = wGrad;
         ctx.strokeStyle = enemy.color;
         ctx.lineWidth = 1.4;
@@ -4349,8 +5010,8 @@ class DefendersGame {
       }
 
       const bBody = ctx.createLinearGradient(-12, -6, 12, 15);
-      bBody.addColorStop(0, '#3f3f46');
-      bBody.addColorStop(1, '#18181b');
+      bBody.addColorStop(0, useCustom ? cBase : '#3f3f46');
+      bBody.addColorStop(1, useCustom ? cDark : '#18181b');
       ctx.fillStyle = bBody;
       ctx.strokeStyle = enemy.color;
       ctx.lineWidth = 1.8;
@@ -4368,12 +5029,13 @@ class DefendersGame {
       ctx.arc(0, 3.5, 4.6, 0, Math.PI * 2);
       ctx.fill();
 
-      const bHeadColor =
-        enemy.type === 'boss_troll'
+      const bHeadColor = useCustom
+        ? cLight
+        : model === 'boss_troll'
           ? '#10b981'
-          : enemy.type === 'boss_lich'
+          : model === 'boss_lich'
             ? '#f1f5f9'
-            : enemy.type === 'boss_dragon'
+            : model === 'boss_dragon'
               ? '#0891b2'
               : '#27272a';
       ctx.fillStyle = bHeadColor;
@@ -4416,6 +5078,50 @@ class DefendersGame {
       ctx.lineTo(3, 13);
       ctx.closePath();
       ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 추가 커스텀 장식 (왕관 / 악마 뿔 / 황금 후광)
+    const isBossModel = model.startsWith('boss_');
+    if (acc === 'crown' && !isBossModel) {
+      const topY = model === 'bat' ? -9 : -17.5;
+      ctx.fillStyle = '#fbbf24';
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(-6.5, topY);
+      ctx.lineTo(-8, topY - 7);
+      ctx.lineTo(-2.5, topY - 2.5);
+      ctx.lineTo(0, topY - 8.5);
+      ctx.lineTo(2.5, topY - 2.5);
+      ctx.lineTo(8, topY - 7);
+      ctx.lineTo(6.5, topY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (acc === 'horns') {
+      const topY = model === 'bat' ? -8 : isBossModel ? -18.5 : -16.5;
+      ctx.fillStyle = '#ef4444';
+      ctx.strokeStyle = '#450a0a';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(-5.5, topY);
+      ctx.quadraticCurveTo(-14.5, topY - 5, -11, topY - 12);
+      ctx.lineTo(-2.5, topY - 2);
+      ctx.moveTo(5.5, topY);
+      ctx.quadraticCurveTo(14.5, topY - 5, 11, topY - 12);
+      ctx.lineTo(2.5, topY - 2);
+      ctx.fill();
+      ctx.stroke();
+    } else if (acc === 'halo') {
+      const haloY = model === 'bat' ? -15 : isBossModel ? -30 : -23.5;
+      const floatY = Math.sin(nowSec * 4.5) * 1.4;
+      ctx.save();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.ellipse(0, haloY + floatY, 9.5, 3, 0, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }

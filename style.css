@@ -1623,6 +1623,223 @@ body {
   line-height: 1.42;
 }
 
+.bestiary-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  background: #101929;
+  border: 1px solid #283c5c;
+  border-radius: 9px;
+  padding: 8px 12px;
+}
+
+.bestiary-toolbar-note {
+  font-size: 12px;
+  color: #cbd5e1;
+}
+
+.bestiary-toolbar-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.mini-action-btn {
+  background: #1e293b;
+  color: #e2e8f0;
+  border: 1px solid #475569;
+  border-radius: 6px;
+  padding: 4px 9px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.mini-action-btn:hover {
+  background: #334155;
+}
+
+.mini-action-btn.edit-btn {
+  background: #1d4ed8;
+  border-color: #60a5fa;
+  color: #ffffff;
+}
+
+.mini-action-btn.edit-btn:hover {
+  background: #2563eb;
+}
+
+.mini-action-btn.danger-btn {
+  background: #3b1922;
+  border-color: #be123c;
+  color: #fda4af;
+}
+
+.mini-action-btn.danger-btn:hover {
+  background: #7f1d1d;
+  color: #ffffff;
+}
+
+.bestiary-card.custom-modified {
+  border-color: #fbbf24;
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.22);
+}
+
+.custom-badge {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: rgba(251, 191, 36, 0.22);
+  border: 1px solid #f59e0b;
+  color: #fde047;
+  margin-left: 4px;
+}
+
+.bestiary-card-actions {
+  display: flex;
+  gap: 5px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+}
+
+/* 개별 캐릭터 편집 패널 */
+.enemy-editor-panel {
+  background: linear-gradient(180deg, #162236 0%, #0f1727 100%);
+  border: 2px solid #3b82f6;
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.editor-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid #263957;
+  padding-bottom: 8px;
+}
+
+.editor-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: #fde047;
+}
+
+.editor-layout {
+  display: grid;
+  grid-template-columns: 165px 1fr;
+  gap: 14px;
+  align-items: start;
+}
+
+.editor-preview-box {
+  background: #0c1320;
+  border: 1px solid #2c4163;
+  border-radius: 10px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.editor-preview-canvas {
+  width: 120px;
+  height: 120px;
+  border-radius: 10px;
+  background: radial-gradient(circle at 50% 45%, #262547 0%, #0a0f1a 100%);
+  border: 2px solid #475569;
+  display: block;
+}
+
+.editor-preview-name {
+  font-size: 13px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.editor-form-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.editor-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.editor-field.full-span {
+  grid-column: 1 / -1;
+}
+
+.editor-field label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #93c5fd;
+}
+
+.editor-field input[type='text'],
+.editor-field input[type='number'],
+.editor-field select {
+  background: #0b1220;
+  color: #f8fafc;
+  border: 1px solid #334a6e;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 12px;
+  font-family: inherit;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.editor-field input[type='color'] {
+  width: 100%;
+  height: 31px;
+  background: #0b1220;
+  border: 1px solid #334a6e;
+  border-radius: 6px;
+  padding: 2px;
+  cursor: pointer;
+}
+
+.editor-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  border-top: 1px solid #263957;
+  padding-top: 10px;
+}
+
+.editor-actions-left,
+.editor-actions-right {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 820px) {
+  .editor-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .editor-form-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
 @media (max-width: 820px) {
   .menu-modal-card {
     padding: 12px;
