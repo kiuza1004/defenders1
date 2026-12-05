@@ -190,6 +190,7 @@ body {
 .control-box {
   flex-direction: row;
   gap: 6px;
+  margin-left: auto;
 }
 
 .hud-btn {
@@ -2105,16 +2106,60 @@ body {
   color: #fde68a;
 }
 
-/* 전장 좌하단 물약 퀵바 */
-.potion-quick-bar {
+/* 전장 하단 통합 바: 좌측 물약 퀵바 + 우측 시너지 버프 */
+.field-bottom-strip {
   position: absolute;
   left: 10px;
+  right: 10px;
   bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  z-index: 16;
+  pointer-events: none;
+}
+
+.potion-quick-bar {
   display: flex;
   gap: 5px;
   flex-wrap: wrap;
-  z-index: 16;
-  max-width: calc(100% - 20px);
+  align-items: center;
+  pointer-events: auto;
+  flex-shrink: 0;
+}
+
+.field-synergy-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(15, 23, 42, 0.86);
+  border: 1px solid #2b4064;
+  border-radius: 8px;
+  padding: 4px 9px;
+  pointer-events: auto;
+  max-width: 68%;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+.field-synergy-label {
+  font-size: 11px;
+  font-weight: 800;
+  color: #7dd3fc;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.field-synergy-bar .synergy-badges {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  overflow: visible;
+}
+
+.floating-upgrade-btn {
+  bottom: 52px;
 }
 
 .potion-quick-btn {
@@ -2353,10 +2398,32 @@ body {
     gap: 8px;
   }
 
-  .potion-quick-bar {
+  .field-bottom-strip {
     left: 6px;
+    right: 6px;
     bottom: 6px;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .potion-quick-bar {
     gap: 4px;
+  }
+
+  .field-synergy-bar {
+    max-width: 100%;
+    padding: 3px 6px;
+    gap: 4px;
+    margin-left: auto;
+  }
+
+  .field-synergy-label {
+    font-size: 10px;
+  }
+
+  .field-synergy-bar .synergy-badge {
+    font-size: 10px;
+    padding: 2px 5px;
   }
 
   .potion-quick-btn {

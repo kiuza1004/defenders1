@@ -40,11 +40,6 @@
         <div class="stat-pill unit-pill">👥 <span id="unitCountText">0 / 10</span></div>
       </div>
 
-      <div class="hud-group synergy-box">
-        <div class="synergy-header">시너지 버프</div>
-        <div id="synergyList" class="synergy-badges"></div>
-      </div>
-
       <div class="hud-group control-box">
         <button id="shopBtn" class="hud-btn shop-highlight-btn" type="button" title="물약 상점 열기 (단축키 S)">🛒 상점</button>
         <button id="bookmarkBtn" class="hud-btn bookmark-highlight-btn" type="button" title="책갈피 저장 · 회귀 (단축키 B)">🔖 책갈피</button>
@@ -59,7 +54,13 @@
     <main id="canvasWrapper">
       <canvas id="gameCanvas" width="1280" height="480"></canvas>
       <div id="activeBuffBanner" class="active-buff-banner hidden"></div>
-      <div id="potionQuickBar" class="potion-quick-bar"></div>
+      <div class="field-bottom-strip">
+        <div id="potionQuickBar" class="potion-quick-bar"></div>
+        <div class="field-synergy-bar">
+          <span class="field-synergy-label">✨ 시너지</span>
+          <div id="synergyList" class="synergy-badges"></div>
+        </div>
+      </div>
       <div id="battleToast" class="battle-toast hidden"></div>
       <button id="resumeUpgradeModalBtn" class="floating-upgrade-btn hidden" type="button">
         ⚒️ 정비 모달 열기 / 다음 웨이브 출격
