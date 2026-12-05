@@ -364,8 +364,354 @@ const CONFIG = {
         'skeleton', 'orc', 'skeleton'
       ]
     }
-  ]
+  ],
+
+  AUDIO: {
+    masterVolume: 0.55,
+    bgmVolume: 0.15,
+    sfxVolume: 0.42,
+    normalBpm: 124,
+    bossBpm: 148,
+    calmBpm: 88,
+    minHitSfxIntervalMs: 65
+  }
 };
+
+/**
+ * ============================================================================
+ * Web Audio API 신디사이저 사운드 매니저 (외부 음원 없이 BGM + 전투 효과음 합성)
+ * ============================================================================
+ */
+class SoundManager {
+  constructor() {
+    this.ctx = null;
+    this.masterGain = null;
+    this.noiseBuffer = null;
+    this.muted = false;
+    this.unlocked = false;
+    this.lastSfxTime = {};
+    this.bgmStep = 0;
+    this.bgmTimer = 0;
+    this.bgmMode = 'normal';
+
+    try {
+      this.muted = window.localStorage && window.localStorage.getItem('defenders1_muted') === '1';
+    } catch (_) {
+      this.muted = false;
+    }
+  }
+
+  unlock() {
+    if (this.muted) return;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+
+    try {
+      if (!this.ctx) {
+        this.ctx = new AudioCtx();
+        const compressor = this.ctx.createDynamicsCompressor();
+        compressor.threshold.setValueAtTime(-16, this.ctx.currentTime);
+        compressor.knee.setValueAtTime(18, this.ctx.currentTime);
+        compressor.ratio.setValueAtTime(6, this.ctx.currentTime);
+        compressor.attack.setValueAtTime(0.005, this.ctx.currentTime);
+        compressor.release.setValueAtTime(0.15, this.ctx.currentTime);
+
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.setValueAtTime(CONFIG.AUDIO.masterVolume, this.ctx.currentTime);
+        compressor.connect(this.masterGain);
+        this.masterGain.connect(this.ctx.destination);
+        this.outputNode = compressor;
+        this.noiseBuffer = this.createNoiseBuffer(0.22);
+      }
+
+      if (this.ctx.state === 'suspended') {
+        this.ctx.resume();
+      }
+
+      // 모바일 iOS/Android 무음 잠금 해제용 미세 버퍼 재생
+      if (!this.unlocked && this.ctx) {
+        const silentBuf = this.ctx.createBuffer(1, 1, 22050);
+        const src = this.ctx.createBufferSource();
+        src.buffer = silentBuf;
+        src.connect(this.ctx.destination);
+        src.start(0);
+        this.unlocked = true;
+      }
+    } catch (_) {
+      // 오디오 미지원 환경 안전 무시
+    }
+  }
+
+  createNoiseBuffer(durationSec) {
+    const length = Math.floor(this.ctx.sampleRate * durationSec);
+    const buffer = this.ctx.createBuffer(1, length, this.ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    return buffer;
+  }
+
+  toggleMute() {
+    this.muted = !this.muted;
+    try {
+      if (window.localStorage) {
+        window.localStorage.setItem('defenders1_muted', this.muted ? '1' : '0');
+      }
+    } catch (_) {}
+
+    if (!this.muted) {
+      this.unlock();
+      if (this.masterGain && this.ctx) {
+        this.masterGain.gain.setValueAtTime(CONFIG.AUDIO.masterVolume, this.ctx.currentTime);
+      }
+      this.playTone(523.25, 659.25, 0.1, 'triangle', 0.25, 0);
+    } else if (this.masterGain && this.ctx) {
+      this.masterGain.gain.setValueAtTime(0.0001, this.ctx.currentTime);
+    }
+    return this.muted;
+  }
+
+  canPlaySfx(tag, minIntervalMs = 0) {
+    if (this.muted || !this.ctx || this.ctx.state !== 'running') return false;
+    if (minIntervalMs > 0) {
+      const now = performance.now();
+      if (now - (this.lastSfxTime[tag] || 0) < minIntervalMs) return false;
+      this.lastSfxTime[tag] = now;
+    }
+    return true;
+  }
+
+  playTone(startFreq, endFreq, duration, type = 'triangle', volume = 0.3, delay = 0) {
+    if (this.muted || !this.ctx || !this.outputNode || this.ctx.state !== 'running') return;
+    try {
+      const t0 = this.ctx.currentTime + delay;
+      const t1 = t0 + duration;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+
+      osc.type = type;
+      osc.frequency.setValueAtTime(Math.max(20, startFreq), t0);
+      if (endFreq && endFreq !== startFreq) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t1);
+      }
+
+      const peak = Math.max(0.001, volume * CONFIG.AUDIO.sfxVolume);
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.linearRampToValueAtTime(peak, t0 + Math.min(0.01, duration * 0.25));
+      gain.gain.exponentialRampToValueAtTime(0.0001, t1);
+
+      osc.connect(gain);
+      gain.connect(this.outputNode);
+      osc.start(t0);
+      osc.stop(t1 + 0.01);
+    } catch (_) {}
+  }
+
+  playNoise(duration, filterFreq = 900, volume = 0.25, delay = 0) {
+    if (this.muted || !this.ctx || !this.noiseBuffer || !this.outputNode || this.ctx.state !== 'running') return;
+    try {
+      const t0 = this.ctx.currentTime + delay;
+      const t1 = t0 + duration;
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(filterFreq, t0);
+
+      const gain = this.ctx.createGain();
+      const peak = Math.max(0.001, volume * CONFIG.AUDIO.sfxVolume);
+      gain.gain.setValueAtTime(peak, t0);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t1);
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.outputNode);
+      src.start(t0);
+      src.stop(t1 + 0.01);
+    } catch (_) {}
+  }
+
+  playSummon() {
+    if (!this.canPlaySfx('summon', 40)) return;
+    this.playTone(523.25, 523.25, 0.08, 'triangle', 0.35, 0);
+    this.playTone(659.25, 659.25, 0.08, 'triangle', 0.35, 0.06);
+    this.playTone(783.99, 880.0, 0.14, 'sine', 0.4, 0.12);
+  }
+
+  playRetreat() {
+    if (!this.canPlaySfx('retreat', 40)) return;
+    this.playTone(587.33, 392.0, 0.12, 'sine', 0.32, 0);
+    this.playTone(392.0, 261.63, 0.14, 'triangle', 0.28, 0.08);
+  }
+
+  playMelee(isCrit = false) {
+    if (!this.canPlaySfx('melee', CONFIG.AUDIO.minHitSfxIntervalMs)) return;
+    this.playTone(isCrit ? 260 : 175, 58, 0.09, 'sawtooth', isCrit ? 0.42 : 0.26, 0);
+    this.playNoise(0.06, isCrit ? 1800 : 950, isCrit ? 0.36 : 0.2, 0);
+    if (isCrit) {
+      this.playTone(987.77, 1318.5, 0.11, 'triangle', 0.35, 0.02);
+    }
+  }
+
+  playArrow() {
+    if (!this.canPlaySfx('arrow', CONFIG.AUDIO.minHitSfxIntervalMs)) return;
+    this.playTone(740, 310, 0.065, 'triangle', 0.22, 0);
+  }
+
+  playHeal() {
+    if (!this.canPlaySfx('heal', 90)) return;
+    this.playTone(698.46, 880.0, 0.11, 'sine', 0.25, 0);
+    this.playTone(1046.5, 1174.66, 0.14, 'sine', 0.22, 0.06);
+  }
+
+  playSkill(key) {
+    if (!this.canPlaySfx(`skill_${key}`, 100)) return;
+    if (key === '1') {
+      // 절대 방벽
+      this.playTone(261.63, 261.63, 0.28, 'triangle', 0.45, 0);
+      this.playTone(392.0, 523.25, 0.3, 'triangle', 0.42, 0.05);
+      this.playTone(659.25, 783.99, 0.34, 'sine', 0.4, 0.1);
+    } else if (key === '2') {
+      // 대지 분쇄
+      this.playTone(130, 34, 0.34, 'sawtooth', 0.55, 0);
+      this.playNoise(0.22, 650, 0.55, 0);
+    } else if (key === '3') {
+      // 화살 폭우
+      for (let i = 0; i < 5; i++) {
+        this.playTone(920 - i * 60, 380, 0.07, 'triangle', 0.3, i * 0.045);
+      }
+      this.playNoise(0.18, 1600, 0.26, 0.04);
+    } else if (key === '4') {
+      // 천상의 축복
+      const notes = [523.25, 659.25, 783.99, 987.77, 1046.5];
+      notes.forEach((n, idx) => {
+        this.playTone(n, n, 0.22, 'sine', 0.36, idx * 0.055);
+      });
+    }
+  }
+
+  playBossShockwave() {
+    if (!this.canPlaySfx('bossWave', 200)) return;
+    this.playTone(105, 32, 0.42, 'sawtooth', 0.55, 0);
+    this.playNoise(0.22, 520, 0.48, 0);
+  }
+
+  playBaseHit() {
+    if (!this.canPlaySfx('baseHit', 120)) return;
+    this.playTone(140, 44, 0.22, 'square', 0.45, 0);
+    this.playNoise(0.14, 480, 0.38, 0);
+  }
+
+  playUpgrade() {
+    if (!this.canPlaySfx('upgrade', 50)) return;
+    const notes = [392.0, 493.88, 587.33, 783.99];
+    notes.forEach((n, idx) => {
+      this.playTone(n, n, 0.11, 'triangle', 0.36, idx * 0.055);
+    });
+  }
+
+  playWaveStart(isBoss) {
+    if (!this.canPlaySfx('waveStart', 150)) return;
+    if (isBoss) {
+      this.playTone(146.83, 138.59, 0.25, 'sawtooth', 0.42, 0);
+      this.playTone(110.0, 98.0, 0.4, 'sawtooth', 0.48, 0.22);
+    } else {
+      this.playTone(293.66, 293.66, 0.14, 'triangle', 0.35, 0);
+      this.playTone(440.0, 440.0, 0.26, 'triangle', 0.4, 0.13);
+    }
+  }
+
+  playWaveClear() {
+    if (!this.canPlaySfx('waveClear', 200)) return;
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((n, idx) => {
+      this.playTone(n, n, 0.16, 'triangle', 0.4, idx * 0.08);
+    });
+  }
+
+  playGameEnd(victory) {
+    if (!this.canPlaySfx('gameEnd', 200)) return;
+    if (victory) {
+      const notes = [523.25, 659.25, 783.99, 659.25, 783.99, 1046.5];
+      const delays = [0, 0.1, 0.2, 0.32, 0.42, 0.55];
+      notes.forEach((n, idx) => {
+        this.playTone(n, n, idx === 5 ? 0.45 : 0.14, 'triangle', 0.45, delays[idx]);
+      });
+    } else {
+      const notes = [440.0, 392.0, 349.23, 293.66];
+      notes.forEach((n, idx) => {
+        this.playTone(n, n * 0.96, 0.24, 'sawtooth', 0.34, idx * 0.16);
+      });
+    }
+  }
+
+  playError() {
+    if (!this.canPlaySfx('error', 120)) return;
+    this.playTone(190, 145, 0.09, 'sine', 0.24, 0);
+  }
+
+  updateBgm(rawDt, phase, paused, isBossWave) {
+    if (this.muted || paused || phase === 'ended' || !this.ctx || this.ctx.state !== 'running') {
+      return;
+    }
+
+    const nextMode = phase === 'intermission' ? 'calm' : isBossWave ? 'boss' : 'normal';
+    if (nextMode !== this.bgmMode) {
+      this.bgmMode = nextMode;
+      this.bgmStep = 0;
+    }
+
+    const bpm =
+      this.bgmMode === 'boss'
+        ? CONFIG.AUDIO.bossBpm
+        : this.bgmMode === 'calm'
+          ? CONFIG.AUDIO.calmBpm
+          : CONFIG.AUDIO.normalBpm;
+    const stepDur = 60 / bpm / 2; // 8분음표 간격
+
+    this.bgmTimer -= Math.min(rawDt, 0.1);
+    if (this.bgmTimer > 0) return;
+    this.bgmTimer += stepDur;
+
+    const bgmScale = CONFIG.AUDIO.bgmVolume / Math.max(0.01, CONFIG.AUDIO.sfxVolume);
+
+    if (this.bgmMode === 'calm') {
+      const melody = [349.23, 440.0, 523.25, 440.0, 392.0, 440.0, 349.23, 0];
+      const bass = [174.61, 0, 130.81, 0, 146.83, 0, 130.81, 0];
+      const idx = this.bgmStep % melody.length;
+      if (melody[idx] > 0) this.playTone(melody[idx], melody[idx], stepDur * 0.85, 'sine', 0.55 * bgmScale, 0);
+      if (bass[idx] > 0) this.playTone(bass[idx], bass[idx], stepDur * 0.9, 'triangle', 0.5 * bgmScale, 0);
+    } else if (this.bgmMode === 'boss') {
+      const melody = [
+        329.63, 349.23, 329.63, 0, 440.0, 392.0, 349.23, 329.63,
+        493.88, 0, 440.0, 392.0, 349.23, 329.63, 293.66, 329.63
+      ];
+      const bass = [
+        82.41, 164.81, 82.41, 164.81, 87.31, 174.61, 82.41, 164.81,
+        110.0, 220.0, 98.0, 196.0, 87.31, 174.61, 82.41, 123.47
+      ];
+      const idx = this.bgmStep % melody.length;
+      if (melody[idx] > 0) this.playTone(melody[idx], melody[idx], stepDur * 0.72, 'sawtooth', 0.45 * bgmScale, 0);
+      if (bass[idx] > 0) this.playTone(bass[idx], bass[idx], stepDur * 0.75, 'triangle', 0.75 * bgmScale, 0);
+    } else {
+      const melody = [
+        293.66, 0, 349.23, 392.0, 440.0, 0, 392.0, 349.23,
+        329.63, 0, 349.23, 440.0, 523.25, 440.0, 392.0, 329.63
+      ];
+      const bass = [
+        146.83, 146.83, 146.83, 146.83, 116.54, 116.54, 130.81, 130.81,
+        174.61, 174.61, 146.83, 146.83, 110.0, 110.0, 130.81, 110.0
+      ];
+      const idx = this.bgmStep % melody.length;
+      if (melody[idx] > 0) this.playTone(melody[idx], melody[idx], stepDur * 0.78, 'triangle', 0.65 * bgmScale, 0);
+      if (bass[idx] > 0) this.playTone(bass[idx], bass[idx], stepDur * 0.8, 'sine', 0.7 * bgmScale, 0);
+    }
+
+    this.bgmStep = (this.bgmStep + 1) % 16;
+  }
+}
 
 /**
  * ============================================================================
@@ -404,6 +750,7 @@ class DefendersGame {
       goldText: document.getElementById('goldText'),
       unitCountText: document.getElementById('unitCountText'),
       synergyList: document.getElementById('synergyList'),
+      soundBtn: document.getElementById('soundBtn'),
       speedBtn: document.getElementById('speedBtn'),
       pauseBtn: document.getElementById('pauseBtn'),
       retreatModeBtn: document.getElementById('retreatModeBtn'),
@@ -433,9 +780,11 @@ class DefendersGame {
     this.dpr = 1;
     this.lastTapHeroId = null;
     this.lastTapTime = 0;
+    this.sound = new SoundManager();
 
     this.resetState();
     this.bindEvents();
+    this.syncSoundButton();
     this.handleViewportScale();
     this.showToast('영웅 선택 후 타일 터치로 배치하세요! (카드 연속 2회 터치: 자동 배치)');
 
@@ -502,6 +851,19 @@ class DefendersGame {
       this.resizeObserver = new ResizeObserver(() => this.handleViewportScale());
       this.resizeObserver.observe(this.canvas.parentElement);
     }
+
+    // 브라우저/모바일 첫 사용자 입력 시 오디오 컨텍스트 잠금 해제
+    const unlockAudio = () => this.sound.unlock();
+    window.addEventListener('pointerdown', unlockAudio, { passive: true });
+    window.addEventListener('touchstart', unlockAudio, { passive: true });
+    window.addEventListener('mousedown', unlockAudio, { passive: true });
+    window.addEventListener('keydown', unlockAudio);
+
+    this.dom.soundBtn.addEventListener('click', () => {
+      const muted = this.sound.toggleMute();
+      this.syncSoundButton();
+      this.showToast(muted ? '🔇 사운드 음소거' : '🔊 사운드 켜짐');
+    });
 
     this.dom.speedBtn.addEventListener('click', () => {
       this.gameSpeed = this.gameSpeed === 1 ? 2 : 1;
@@ -592,6 +954,10 @@ class DefendersGame {
           e.preventDefault();
           this.togglePause();
         }
+      } else if (e.key === 'm' || e.key === 'M') {
+        const muted = this.sound.toggleMute();
+        this.syncSoundButton();
+        this.showToast(muted ? '🔇 사운드 음소거' : '🔊 사운드 켜짐');
       } else if (e.key === 'Escape') {
         this.retreatMode = false;
         this.selectedHeroId = null;
@@ -642,6 +1008,12 @@ class DefendersGame {
     return null;
   }
 
+  syncSoundButton() {
+    if (!this.dom.soundBtn) return;
+    this.dom.soundBtn.textContent = this.sound.muted ? '🔇' : '🔊';
+    this.dom.soundBtn.classList.toggle('muted-toggle', this.sound.muted);
+  }
+
   togglePause() {
     this.paused = !this.paused;
     this.dom.pauseBtn.textContent = this.paused ? '▶ 계속' : '⏸ 정지';
@@ -672,6 +1044,7 @@ class DefendersGame {
     this.currentSpawnInterval = waveCfg.spawnInterval;
 
     this.showToast(`⚔️ WAVE ${waveCfg.wave}: ${waveCfg.title}`);
+    this.sound.playWaveStart(this.waveIndex === CONFIG.WAVES.length - 1);
     this.updateDynamicUI();
   }
 
@@ -808,16 +1181,19 @@ class DefendersGame {
     if (!cfg) return false;
 
     if (this.getHeroAt(lane, col)) {
+      this.sound.playError();
       this.showToast('이미 영웅이 배치된 타일입니다!');
       return false;
     }
 
     if (this.heroes.length >= CONFIG.ECONOMY.maxPartyUnits) {
+      this.sound.playError();
       this.showToast(`최대 배치 인원(${CONFIG.ECONOMY.maxPartyUnits}명)에 도달했습니다!`);
       return false;
     }
 
     if (this.cost < cfg.cost) {
+      this.sound.playError();
       this.showToast(`소환 코스트가 부족합니다! (필요: ${cfg.cost})`);
       return false;
     }
@@ -865,6 +1241,7 @@ class DefendersGame {
       elapsed: 0
     });
     this.addFloatingText(hero.x, hero.y - 26, `${cfg.emoji} ${cfg.name} 참전!`, '#fde047');
+    this.sound.playSummon();
     this.updateDynamicUI();
     return true;
   }
@@ -905,6 +1282,7 @@ class DefendersGame {
     this.refreshAllHeroStats(false);
 
     this.addFloatingText(hero.x, hero.y - 20, `퇴각 +${refund}💧`, '#93c5fd');
+    this.sound.playRetreat();
     this.updateDynamicUI();
   }
 
@@ -941,18 +1319,21 @@ class DefendersGame {
     if (!skill) return;
 
     if (this.skillCooldowns[key] > 0) {
+      this.sound.playError();
       this.showToast(`${skill.name} 쿨타임 중입니다! (${this.skillCooldowns[key].toFixed(1)}초)`);
       return;
     }
 
     const casters = this.heroes.filter((h) => h.type === skill.heroId);
     if (casters.length === 0) {
+      this.sound.playError();
       const heroName = CONFIG.HEROES[skill.heroId].name;
       this.showToast(`전장에 배치된 [${heroName}] 영웅이 있어야 사용 가능합니다!`);
       return;
     }
 
     this.skillCooldowns[key] = skill.cooldown;
+    this.sound.playSkill(key);
 
     if (key === '1') {
       // 기사: 절대 방벽
@@ -1064,6 +1445,7 @@ class DefendersGame {
       const dt = Math.min(rawDt, 0.05) * this.gameSpeed;
       this.update(dt);
     }
+    this.sound.updateBgm(rawDt, this.phase, this.paused, this.waveIndex === CONFIG.WAVES.length - 1);
 
     this.render();
     requestAnimationFrame((ts) => this.gameLoop(ts));
@@ -1159,6 +1541,7 @@ class DefendersGame {
             value: hero.heal,
             color: '#fde047'
           });
+          this.sound.playHeal();
           hero.attackCooldown = hero.baseAttackInterval;
           continue;
         }
@@ -1187,6 +1570,7 @@ class DefendersGame {
 
       if (hero.type === 'knight' || hero.type === 'warrior') {
         const hitTargets = candidates.slice(0, hero.cleaveTargets);
+        this.sound.playMelee(isCrit);
         for (const target of hitTargets) {
           this.damageEnemy(target, dmg, isCrit);
           this.effects.push({
@@ -1200,6 +1584,7 @@ class DefendersGame {
         }
       } else {
         const target = candidates[0];
+        this.sound.playArrow();
         this.projectiles.push({
           kind: 'enemyHit',
           x: hero.x + 12,
@@ -1253,6 +1638,7 @@ class DefendersGame {
             }
           }
           this.addFloatingText(enemy.x, enemy.y - 42, '🔥 마왕 충격파!', '#f87171');
+          this.sound.playBossShockwave();
         }
       }
 
@@ -1331,6 +1717,7 @@ class DefendersGame {
           enemy.hp = 0;
           enemy.breached = true;
           this.addFloatingText(CONFIG.CANVAS.baseLineX + 10, enemy.y - 18, `🏰 -${enemy.baseDamage}`, '#ef4444');
+          this.sound.playBaseHit();
           this.effects.push({
             type: 'ring',
             x: CONFIG.CANVAS.baseLineX,
@@ -1396,7 +1783,10 @@ class DefendersGame {
         }
         const dist = getDistance(p.x, p.y, p.tx, p.ty);
         if (dist <= p.speed * dt + 8) {
-          if (target) this.damageEnemy(target, p.value, p.isCrit);
+          if (target) {
+            if (p.isCrit) this.sound.playMelee(true);
+            this.damageEnemy(target, p.value, p.isCrit);
+          }
           this.projectiles.splice(i, 1);
           continue;
         }
@@ -1491,6 +1881,7 @@ class DefendersGame {
     }
 
     this.phase = 'intermission';
+    this.sound.playWaveClear();
     // 생존한 파티 영웅 정비 회복
     for (const h of this.heroes) {
       const heal = Math.round(h.maxHp * CONFIG.ECONOMY.waveClearHealRatio);
@@ -1515,6 +1906,7 @@ class DefendersGame {
 
     this.gold -= cost;
     this.levels[targetKey] += 1;
+    this.sound.playUpgrade();
 
     if (targetKey === 'base') {
       this.baseMaxHp += CONFIG.BASE.upgradeHpBonus;
@@ -1604,6 +1996,7 @@ class DefendersGame {
 
   finishGame(victory) {
     this.phase = 'ended';
+    this.sound.playGameEnd(victory);
     this.dom.upgradeModal.classList.add('hidden');
     this.dom.resumeUpgradeModalBtn.classList.add('hidden');
 

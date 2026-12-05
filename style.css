@@ -215,6 +215,12 @@ body {
   color: #ffffff;
 }
 
+.hud-btn.muted-toggle {
+  background: #331c24;
+  border-color: #9f1239;
+  color: #fda4af;
+}
+
 /* ==================== 중앙 캔버스 영역 ==================== */
 #canvasWrapper {
   position: relative;
