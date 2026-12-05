@@ -428,11 +428,16 @@ class DefendersGame {
     this.toastTimer = null;
     this.lastTimestamp = performance.now();
     this.hoverTile = null;
+    this.viewW = CONFIG.CANVAS.width;
+    this.viewH = CONFIG.CANVAS.height;
+    this.dpr = 1;
+    this.lastTapHeroId = null;
+    this.lastTapTime = 0;
 
     this.resetState();
     this.bindEvents();
     this.handleViewportScale();
-    this.showToast('전장 타일을 클릭하여 파티 영웅을 배치하세요! (단축키 1~4: 스킬)');
+    this.showToast('영웅 선택 후 타일 터치로 배치하세요! (카드 연속 2회 터치: 자동 배치)');
 
     requestAnimationFrame((ts) => this.gameLoop(ts));
   }
@@ -490,6 +495,13 @@ class DefendersGame {
 
   bindEvents() {
     window.addEventListener('resize', () => this.handleViewportScale());
+    window.addEventListener('orientationchange', () => {
+      setTimeout(() => this.handleViewportScale(), 80);
+    });
+    if (typeof ResizeObserver !== 'undefined' && this.canvas.parentElement) {
+      this.resizeObserver = new ResizeObserver(() => this.handleViewportScale());
+      this.resizeObserver.observe(this.canvas.parentElement);
+    }
 
     this.dom.speedBtn.addEventListener('click', () => {
       this.gameSpeed = this.gameSpeed === 1 ? 2 : 1;
@@ -589,16 +601,35 @@ class DefendersGame {
   }
 
   handleViewportScale() {
-    const scaleX = window.innerWidth / 1280;
-    const scaleY = window.innerHeight / 720;
-    const scale = Math.min(1, scaleX, scaleY);
-    this.dom.appContainer.style.transform = scale < 1 ? `scale(${scale})` : 'none';
+    this.dom.appContainer.style.transform = 'none';
+    const wrapper = this.canvas.parentElement;
+    if (!wrapper) return;
+
+    const rect = wrapper.getBoundingClientRect();
+    const cssW = Math.max(260, Math.floor(rect.width || CONFIG.CANVAS.width));
+    const cssH = Math.max(150, Math.floor(rect.height || CONFIG.CANVAS.height));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    if (this.viewW === cssW && this.viewH === cssH && this.dpr === dpr && this.canvas.width === Math.round(cssW * dpr)) {
+      return;
+    }
+
+    this.viewW = cssW;
+    this.viewH = cssH;
+    this.dpr = dpr;
+    this.canvas.width = Math.round(cssW * dpr);
+    this.canvas.height = Math.round(cssH * dpr);
   }
 
   getCanvasPos(e) {
     const rect = this.canvas.getBoundingClientRect();
-    const x = (e.clientX - rect.left) * (this.canvas.width / rect.width);
-    const y = (e.clientY - rect.top) * (this.canvas.height / rect.height);
+    const touch = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]);
+    const clientX = touch ? touch.clientX : e.clientX;
+    const clientY = touch ? touch.clientY : e.clientY;
+    const width = rect.width || CONFIG.CANVAS.width;
+    const height = rect.height || CONFIG.CANVAS.height;
+    const x = ((clientX - rect.left) / width) * CONFIG.CANVAS.width;
+    const y = ((clientY - rect.top) / height) * CONFIG.CANVAS.height;
     return { x, y };
   }
 
@@ -1644,15 +1675,20 @@ class DefendersGame {
       `;
 
       card.addEventListener('click', () => {
+        const now = performance.now();
         this.retreatMode = false;
+
+        if (this.lastTapHeroId === heroId && now - this.lastTapTime < 350) {
+          this.selectedHeroId = heroId;
+          this.lastTapTime = 0;
+          this.autoDeployHero(heroId);
+          return;
+        }
+
+        this.lastTapHeroId = heroId;
+        this.lastTapTime = now;
         this.selectedHeroId = this.selectedHeroId === heroId ? null : heroId;
         this.updateDynamicUI();
-      });
-
-      card.addEventListener('dblclick', () => {
-        this.retreatMode = false;
-        this.selectedHeroId = heroId;
-        this.autoDeployHero(heroId);
       });
 
       this.dom.heroCardsContainer.appendChild(card);
@@ -1740,46 +1776,61 @@ class DefendersGame {
    * ============================================================================
    */
   render() {
+    if (!this.viewW || !this.viewH) {
+      this.handleViewportScale();
+    }
     const ctx = this.ctx;
     const { width, height, lanes, cols, gridStartX, colWidth, laneTopY, laneHeight, baseLineX } =
       CONFIG.CANVAS;
 
-    ctx.clearRect(0, 0, width, height);
+    const vw = this.viewW || width;
+    const vh = this.viewH || height;
+    const dpr = this.dpr || 1;
+    const sx = vw / width;
+    const sy = vh / height;
+    const uScale = clamp(Math.min(sx * 1.85, sy * 0.95), 0.54, 1.05);
+    const vLaneTop = laneTopY * sy;
+    const vLaneH = laneHeight * sy;
+    const vBaseX = baseLineX * sx;
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, vw, vh);
 
     // 1. 배경 하늘 및 원경 산맥
-    const skyGrad = ctx.createLinearGradient(0, 0, 0, laneTopY);
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, vLaneTop);
     skyGrad.addColorStop(0, '#0b1324');
     skyGrad.addColorStop(1, '#1c2b45');
     ctx.fillStyle = skyGrad;
-    ctx.fillRect(0, 0, width, laneTopY);
+    ctx.fillRect(0, 0, vw, vLaneTop);
 
     ctx.fillStyle = '#152136';
     ctx.beginPath();
-    ctx.moveTo(0, laneTopY);
-    ctx.lineTo(220, 42);
-    ctx.lineTo(440, laneTopY);
-    ctx.lineTo(700, 35);
-    ctx.lineTo(960, laneTopY);
-    ctx.lineTo(1160, 48);
-    ctx.lineTo(width, laneTopY);
+    ctx.moveTo(0, vLaneTop);
+    ctx.lineTo(220 * sx, 42 * sy);
+    ctx.lineTo(440 * sx, vLaneTop);
+    ctx.lineTo(700 * sx, 35 * sy);
+    ctx.lineTo(960 * sx, vLaneTop);
+    ctx.lineTo(1160 * sx, 48 * sy);
+    ctx.lineTo(vw, vLaneTop);
     ctx.closePath();
     ctx.fill();
 
     // 2. 전장 지면 및 3개 라인 트랙
     ctx.fillStyle = '#18222f';
-    ctx.fillRect(0, laneTopY, width, height - laneTopY);
+    ctx.fillRect(0, vLaneTop, vw, vh - vLaneTop);
 
     for (let r = 0; r < lanes; r++) {
-      const y = laneTopY + r * laneHeight;
+      const y = vLaneTop + r * vLaneH;
+      const padY = Math.max(2, 4 * sy);
       ctx.fillStyle = r % 2 === 0 ? '#1e2b3c' : '#1a2534';
-      ctx.fillRect(baseLineX, y + 4, width - baseLineX, laneHeight - 8);
+      ctx.fillRect(vBaseX, y + padY, vw - vBaseX, vLaneH - padY * 2);
 
       // 라인 중앙 유도선
       ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
-      ctx.setLineDash([8, 8]);
+      ctx.setLineDash([6, 6]);
       ctx.beginPath();
-      ctx.moveTo(baseLineX, y + laneHeight * 0.5);
-      ctx.lineTo(width - 60, y + laneHeight * 0.5);
+      ctx.moveTo(vBaseX, y + vLaneH * 0.5);
+      ctx.lineTo(vw - Math.max(24, 60 * sx), y + vLaneH * 0.5);
       ctx.stroke();
       ctx.setLineDash([]);
     }
@@ -1787,28 +1838,48 @@ class DefendersGame {
     // 3. 아군 배치 그리드 (3행 x 6열)
     for (let r = 0; r < lanes; r++) {
       for (let c = 0; c < cols; c++) {
-        const tx = gridStartX + c * colWidth;
-        const ty = laneTopY + r * laneHeight;
+        const tx = (gridStartX + c * colWidth) * sx;
+        const ty = vLaneTop + r * vLaneH;
+        const tw = colWidth * sx;
+        const th = vLaneH;
+        const padX = Math.max(1.5, 4 * sx);
+        const padY = Math.max(2, 6 * sy);
         const isVanguard = c >= 3;
+        const occupied = Boolean(this.getHeroAt(r, c));
 
-        ctx.strokeStyle = isVanguard ? 'rgba(59, 130, 246, 0.22)' : 'rgba(34, 197, 94, 0.2)';
+        if (this.retreatMode && occupied) {
+          ctx.fillStyle = 'rgba(239, 68, 68, 0.18)';
+          ctx.fillRect(tx + padX, ty + padY, tw - padX * 2, th - padY * 2);
+        } else if (this.selectedHeroId && !occupied) {
+          ctx.fillStyle = 'rgba(251, 191, 36, 0.06)';
+          ctx.fillRect(tx + padX, ty + padY, tw - padX * 2, th - padY * 2);
+        }
+
+        ctx.strokeStyle = isVanguard ? 'rgba(59, 130, 246, 0.24)' : 'rgba(34, 197, 94, 0.22)';
         ctx.lineWidth = 1;
-        ctx.strokeRect(tx + 4, ty + 6, colWidth - 8, laneHeight - 12);
+        ctx.strokeRect(tx + padX, ty + padY, tw - padX * 2, th - padY * 2);
 
         // 호버 타일 및 사거리 미리보기
         if (this.hoverTile && this.hoverTile.lane === r && this.hoverTile.col === c) {
-          const occupied = Boolean(this.getHeroAt(r, c));
           if (this.retreatMode && occupied) {
-            ctx.fillStyle = 'rgba(239, 68, 68, 0.28)';
-            ctx.fillRect(tx + 4, ty + 6, colWidth - 8, laneHeight - 12);
+            ctx.fillStyle = 'rgba(239, 68, 68, 0.32)';
+            ctx.fillRect(tx + padX, ty + padY, tw - padX * 2, th - padY * 2);
           } else if (this.selectedHeroId && !occupied) {
-            ctx.fillStyle = 'rgba(251, 191, 36, 0.22)';
-            ctx.fillRect(tx + 4, ty + 6, colWidth - 8, laneHeight - 12);
+            ctx.fillStyle = 'rgba(251, 191, 36, 0.24)';
+            ctx.fillRect(tx + padX, ty + padY, tw - padX * 2, th - padY * 2);
 
             const center = getTileCenter(r, c);
             const previewStats = this.computeHeroBaseStats(this.selectedHeroId);
             ctx.beginPath();
-            ctx.arc(center.x, center.y, previewStats.range, 0, Math.PI * 2);
+            ctx.ellipse(
+              center.x * sx,
+              center.y * sy,
+              previewStats.range * sx,
+              previewStats.range * sy,
+              0,
+              0,
+              Math.PI * 2
+            );
             ctx.fillStyle = 'rgba(96, 165, 250, 0.09)';
             ctx.fill();
             ctx.strokeStyle = 'rgba(96, 165, 250, 0.45)';
@@ -1819,138 +1890,163 @@ class DefendersGame {
       }
     }
 
-    // 구역 안내 라벨
-    ctx.font = 'bold 11px "Malgun Gothic", sans-serif';
-    ctx.fillStyle = 'rgba(134, 239, 172, 0.55)';
+    // 구역 안내 라벨 (모바일 좁은 폭 대응 축약)
+    const compactLabel = vw < 620;
+    const labelFontPx = Math.max(9, Math.round(11 * uScale));
+    ctx.font = `bold ${labelFontPx}px "Malgun Gothic", sans-serif`;
+    ctx.fillStyle = 'rgba(134, 239, 172, 0.6)';
     ctx.textAlign = 'center';
-    ctx.fillText('◀ 후열 배치 구역 (궁수·성직자 추천) ▶', gridStartX + colWidth * 1.5, laneTopY - 8);
-    ctx.fillStyle = 'rgba(147, 197, 253, 0.6)';
-    ctx.fillText('◀ 전열 저지 구역 (기사·전사 추천) ▶', gridStartX + colWidth * 4.5, laneTopY - 8);
+    ctx.fillText(
+      compactLabel ? '후열 (원딜·힐)' : '◀ 후열 배치 구역 (궁수·성직자 추천) ▶',
+      (gridStartX + colWidth * 1.5) * sx,
+      Math.max(12, vLaneTop - 7)
+    );
+    ctx.fillStyle = 'rgba(147, 197, 253, 0.65)';
+    ctx.fillText(
+      compactLabel ? '전열 (탱·근딜)' : '◀ 전열 저지 구역 (기사·전사 추천) ▶',
+      (gridStartX + colWidth * 4.5) * sx,
+      Math.max(12, vLaneTop - 7)
+    );
 
     // 4. 좌측 아군 왕국 성벽 & 우측 마왕군 차원문
-    this.renderCastle(ctx);
-    this.renderEnemyPortal(ctx);
+    this.renderCastle(ctx, sx, sy, uScale, vw);
+    this.renderEnemyPortal(ctx, sx, sy, uScale, vw);
 
     // 5. 아군 영웅 렌더링
     for (const hero of this.heroes) {
-      this.renderHero(ctx, hero);
+      this.renderHero(ctx, hero, sx, sy, uScale, vw);
     }
 
     // 6. 적 몬스터 렌더링
     for (const enemy of this.enemies) {
-      this.renderEnemy(ctx, enemy);
+      this.renderEnemy(ctx, enemy, sx, sy, uScale);
     }
 
     // 7. 투사체 렌더링
     for (const p of this.projectiles) {
       ctx.beginPath();
-      ctx.arc(p.x, p.y, p.kind === 'heal' ? 6 : 5, 0, Math.PI * 2);
+      const pr = Math.max(3.2, (p.kind === 'heal' ? 6 : 5) * uScale);
+      ctx.arc(p.x * sx, p.y * sy, pr, 0, Math.PI * 2);
       ctx.fillStyle = p.color;
       ctx.fill();
     }
 
     // 8. 이펙트 및 플로팅 데미지 텍스트 렌더링
-    this.renderEffects(ctx);
-    this.renderBossBanner(ctx);
+    this.renderEffects(ctx, sx, sy, uScale);
+    this.renderBossBanner(ctx, vw);
   }
 
-  renderCastle(ctx) {
+  renderCastle(ctx, sx, sy, uScale, vw) {
     const { laneTopY, laneHeight, lanes, baseLineX } = CONFIG.CANVAS;
-    const castleBottom = laneTopY + laneHeight * lanes;
+    const wallX = Math.max(4, 18 * sx);
+    const wallY = Math.max(14, (laneTopY - 18) * sy);
+    const wallW = Math.max(26, (baseLineX - 24) * sx);
+    const wallH = (laneHeight * lanes + 24) * sy;
 
-    const wallGrad = ctx.createLinearGradient(0, 0, baseLineX, 0);
+    const wallGrad = ctx.createLinearGradient(0, 0, baseLineX * sx, 0);
     wallGrad.addColorStop(0, '#1e293b');
     wallGrad.addColorStop(1, '#334155');
     ctx.fillStyle = wallGrad;
-    ctx.fillRect(18, laneTopY - 18, baseLineX - 24, castleBottom - laneTopY + 24);
+    ctx.fillRect(wallX, wallY, wallW, wallH);
 
     ctx.strokeStyle = '#64748b';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(18, laneTopY - 18, baseLineX - 24, castleBottom - laneTopY + 24);
+    ctx.lineWidth = Math.max(1.2, 2 * uScale);
+    ctx.strokeRect(wallX, wallY, wallW, wallH);
 
     // 성벽 흉벽(Battlements)
-    for (let i = 0; i < 4; i++) {
+    const merlonCount = vw < 520 ? 3 : 4;
+    const merlonStep = wallW / merlonCount;
+    const merlonH = Math.max(6, 12 * sy);
+    for (let i = 0; i < merlonCount; i++) {
       ctx.fillStyle = '#475569';
-      ctx.fillRect(22 + i * 30, laneTopY - 30, 20, 14);
+      ctx.fillRect(wallX + i * merlonStep + 2, wallY - merlonH, Math.max(6, merlonStep * 0.65), merlonH + 1);
     }
 
-    ctx.font = '40px sans-serif';
+    const cx = wallX + wallW * 0.5;
+    const cy = wallY + wallH * 0.5;
+    ctx.font = `${Math.max(20, Math.round(38 * uScale))}px sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('🏰', 80, laneTopY + (laneHeight * lanes) * 0.5 - 12);
+    ctx.fillText('🏰', cx, cy - 10 * uScale);
 
-    ctx.font = 'bold 12px "Malgun Gothic", sans-serif';
+    ctx.font = `bold ${Math.max(9, Math.round(12 * uScale))}px "Malgun Gothic", sans-serif`;
     ctx.fillStyle = '#fde047';
-    ctx.fillText(`수호 성문 Lv.${this.levels.base}`, 80, laneTopY + (laneHeight * lanes) * 0.5 + 26);
+    ctx.fillText(vw < 560 ? `Lv.${this.levels.base}` : `수호 성문 Lv.${this.levels.base}`, cx, cy + 22 * uScale);
   }
 
-  renderEnemyPortal(ctx) {
-    const { width, laneTopY, laneHeight, lanes } = CONFIG.CANVAS;
-    const pulse = Math.sin(performance.now() * 0.004) * 5;
+  renderEnemyPortal(ctx, sx, sy, uScale, vw) {
+    const { laneTopY, laneHeight, lanes } = CONFIG.CANVAS;
+    const pulse = Math.sin(performance.now() * 0.004) * 4 * uScale;
+    const px = vw - Math.max(16, 38 * sx);
+    const outerR = Math.max(15, 32 * uScale) + pulse;
 
     for (let r = 0; r < lanes; r++) {
-      const cy = laneTopY + r * laneHeight + laneHeight * 0.5;
-      const grad = ctx.createRadialGradient(width - 38, cy, 4, width - 38, cy, 34 + pulse);
+      const cy = (laneTopY + r * laneHeight + laneHeight * 0.5) * sy;
+      const grad = ctx.createRadialGradient(px, cy, 3, px, cy, outerR);
       grad.addColorStop(0, 'rgba(220, 38, 38, 0.85)');
       grad.addColorStop(0.55, 'rgba(126, 34, 206, 0.55)');
       grad.addColorStop(1, 'rgba(15, 23, 42, 0)');
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.arc(width - 38, cy, 34 + pulse, 0, Math.PI * 2);
+      ctx.arc(px, cy, outerR, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.font = '24px sans-serif';
+      ctx.font = `${Math.max(14, Math.round(24 * uScale))}px sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('🌀', width - 38, cy);
+      ctx.fillText('🌀', px, cy);
     }
   }
 
-  renderHero(ctx, hero) {
+  renderHero(ctx, hero, sx, sy, uScale, vw) {
+    const hx = hero.x * sx;
+    const hy = hero.y * sy;
+    const hr = 21 * uScale;
+
     // 그림자
     ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
     ctx.beginPath();
-    ctx.ellipse(hero.x, hero.y + 22, 22, 8, 0, 0, Math.PI * 2);
+    ctx.ellipse(hx, hy + hr + 2, hr * 1.02, Math.max(4, 7 * uScale), 0, 0, Math.PI * 2);
     ctx.fill();
 
     // 절대 방벽 버프 오라
     if (hero.shieldBuffTimer > 0) {
       ctx.strokeStyle = '#60a5fa';
-      ctx.lineWidth = 3;
+      ctx.lineWidth = Math.max(2, 3 * uScale);
       ctx.beginPath();
-      ctx.arc(hero.x, hero.y, 30, 0, Math.PI * 2);
+      ctx.arc(hx, hy, hr + 8 * uScale, 0, Math.PI * 2);
       ctx.stroke();
     }
 
     // 천상의 축복 공속 버프 오라
     if (this.globalBuffs.clericHasteTimer > 0) {
       ctx.strokeStyle = 'rgba(250, 204, 21, 0.65)';
-      ctx.lineWidth = 2;
+      ctx.lineWidth = Math.max(1.5, 2 * uScale);
       ctx.beginPath();
-      ctx.arc(hero.x, hero.y, 26, 0, Math.PI * 2);
+      ctx.arc(hx, hy, hr + 4 * uScale, 0, Math.PI * 2);
       ctx.stroke();
     }
 
-    // 영웅 원형 베이스
+    // 영웅 원형 베이스 (정원 유지)
     ctx.fillStyle = hero.color;
     ctx.beginPath();
-    ctx.arc(hero.x, hero.y, 21, 0, Math.PI * 2);
+    ctx.arc(hx, hy, hr, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = '#f8fafc';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = Math.max(1.4, 2 * uScale);
     ctx.stroke();
 
     // 직업 이모지
-    ctx.font = '22px sans-serif';
+    ctx.font = `${Math.max(13, Math.round(22 * uScale))}px sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(hero.emoji, hero.x, hero.y + 1);
+    ctx.fillText(hero.emoji, hx, hy + 1);
 
     // 체력 바
-    const barW = 46;
-    const barH = 6;
-    const bx = hero.x - barW * 0.5;
-    const by = hero.y - 33;
+    const barW = Math.min(CONFIG.CANVAS.colWidth * sx - 4, Math.max(26, 46 * uScale));
+    const barH = Math.max(4, Math.round(6 * uScale));
+    const bx = hx - barW * 0.5;
+    const by = hy - hr - barH - 4 * uScale;
     ctx.fillStyle = '#0f172a';
     ctx.fillRect(bx, by, barW, barH);
     ctx.fillStyle = '#22c55e';
@@ -1962,133 +2058,143 @@ class DefendersGame {
     // 저지 현황 배지
     const load = this.getHeroCurrentBlockLoad(hero.uid);
     const cap = this.getHeroBlockCapacity(hero);
-    ctx.font = 'bold 10px "Malgun Gothic", sans-serif';
+    ctx.font = `bold ${Math.max(8.5, Math.round(10 * uScale))}px "Malgun Gothic", sans-serif`;
     ctx.fillStyle = load >= cap ? '#fca5a5' : '#cbd5e1';
-    ctx.fillText(`저지 ${load}/${cap}`, hero.x, hero.y + 34);
+    ctx.fillText(vw < 560 ? `${load}/${cap}` : `저지 ${load}/${cap}`, hx, hy + hr + 11 * uScale);
   }
 
-  renderEnemy(ctx, enemy) {
+  renderEnemy(ctx, enemy, sx, sy, uScale) {
+    const ex = enemy.x * sx;
+    const ey = enemy.y * sy;
+    const er = enemy.radius * uScale;
+
     // 그림자
     ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
     ctx.beginPath();
-    ctx.ellipse(enemy.x, enemy.y + enemy.radius + 3, enemy.radius, 7, 0, 0, Math.PI * 2);
+    ctx.ellipse(ex, ey + er + 2, er, Math.max(3.5, 6.5 * uScale), 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // 둔화 / 기절 표시 테두리
+    // 둔화 표시 테두리
     if (enemy.slowTimer > 0) {
       ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = Math.max(1.8, 2.5 * uScale);
       ctx.beginPath();
-      ctx.arc(enemy.x, enemy.y, enemy.radius + 4, 0, Math.PI * 2);
+      ctx.arc(ex, ey, er + 3.5 * uScale, 0, Math.PI * 2);
       ctx.stroke();
     }
 
     ctx.fillStyle = '#1f1224';
     ctx.beginPath();
-    ctx.arc(enemy.x, enemy.y, enemy.radius, 0, Math.PI * 2);
+    ctx.arc(ex, ey, er, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = enemy.color;
-    ctx.lineWidth = enemy.type === 'boss' ? 3.5 : 2;
+    ctx.lineWidth = (enemy.type === 'boss' ? 3.5 : 2) * uScale;
     ctx.stroke();
 
-    ctx.font = `${Math.round(enemy.radius * 1.15)}px sans-serif`;
+    ctx.font = `${Math.max(12, Math.round(er * 1.15))}px sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(enemy.emoji, enemy.x, enemy.y + 1);
+    ctx.fillText(enemy.emoji, ex, ey + 1);
 
     if (enemy.stunTimer > 0) {
-      ctx.font = '14px sans-serif';
-      ctx.fillText('💫', enemy.x, enemy.y - enemy.radius - 16);
+      ctx.font = `${Math.max(11, Math.round(14 * uScale))}px sans-serif`;
+      ctx.fillText('💫', ex, ey - er - 13 * uScale);
     }
 
     // 체력 바
-    const barW = Math.max(38, enemy.radius * 2);
-    const barH = enemy.type === 'boss' ? 8 : 5;
-    const bx = enemy.x - barW * 0.5;
-    const by = enemy.y - enemy.radius - 11;
+    const barW = Math.max(24 * uScale, er * 2);
+    const barH = Math.max(3.5, (enemy.type === 'boss' ? 8 : 5) * uScale);
+    const bx = ex - barW * 0.5;
+    const by = ey - er - barH - 4 * uScale;
     ctx.fillStyle = '#090d16';
     ctx.fillRect(bx, by, barW, barH);
     ctx.fillStyle = enemy.type === 'boss' ? '#f43f5e' : '#ef4444';
     ctx.fillRect(bx, by, barW * clamp(enemy.hp / enemy.maxHp, 0, 1), barH);
   }
 
-  renderEffects(ctx) {
+  renderEffects(ctx, sx, sy, uScale) {
     for (const fx of this.effects) {
       const progress = clamp(fx.elapsed / fx.duration, 0, 1);
+      const vx = fx.x * sx;
+      const vy = fx.y * sy;
+
       if (fx.type === 'ring' || fx.type === 'shockwave') {
         const r = fx.radius + (fx.maxRadius - fx.radius) * progress;
         ctx.save();
         ctx.globalAlpha = (1 - progress) * (fx.alpha || 0.8);
         ctx.strokeStyle = fx.color;
-        ctx.lineWidth = fx.type === 'shockwave' ? 5 : 3;
+        ctx.lineWidth = (fx.type === 'shockwave' ? 5 : 3) * uScale;
         ctx.beginPath();
-        ctx.arc(fx.x, fx.y, r, 0, Math.PI * 2);
+        ctx.ellipse(vx, vy, Math.max(4, r * sx), Math.max(4, r * sy), 0, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
       } else if (fx.type === 'slash') {
+        const d = 16 * uScale;
         ctx.save();
         ctx.globalAlpha = 1 - progress;
         ctx.strokeStyle = fx.color;
-        ctx.lineWidth = 3;
+        ctx.lineWidth = Math.max(2, 3 * uScale);
         ctx.beginPath();
-        ctx.moveTo(fx.x - 16, fx.y - 16);
-        ctx.lineTo(fx.x + 16, fx.y + 16);
+        ctx.moveTo(vx - d, vy - d);
+        ctx.lineTo(vx + d, vy + d);
         ctx.stroke();
         ctx.restore();
       } else if (fx.type === 'arrowRain') {
         ctx.save();
         ctx.globalAlpha = 1 - progress;
         ctx.strokeStyle = fx.color;
-        ctx.lineWidth = 2.5;
+        ctx.lineWidth = Math.max(1.6, 2.5 * uScale);
         for (let k = -1; k <= 1; k++) {
-          const ox = k * 9;
+          const ox = k * 9 * uScale;
           ctx.beginPath();
-          ctx.moveTo(fx.x + ox - 14, fx.y - 55 + progress * 35);
-          ctx.lineTo(fx.x + ox, fx.y + progress * 10);
+          ctx.moveTo(vx + ox - 12 * uScale, vy - (52 - progress * 34) * uScale);
+          ctx.lineTo(vx + ox, vy + progress * 10 * uScale);
           ctx.stroke();
         }
         ctx.restore();
       }
     }
 
-    ctx.font = 'bold 13px "Malgun Gothic", sans-serif';
+    ctx.font = `bold ${Math.max(10, Math.round(13 * uScale))}px "Malgun Gothic", sans-serif`;
     ctx.textAlign = 'center';
     for (const ft of this.floatingTexts) {
       const alpha = clamp(1 - ft.elapsed / ft.duration, 0, 1);
+      const vx = ft.x * sx;
+      const vy = ft.y * sy;
       ctx.save();
       ctx.globalAlpha = alpha;
       ctx.fillStyle = '#000000';
-      ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+      ctx.fillText(ft.text, vx + 1, vy + 1);
       ctx.fillStyle = ft.color;
-      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.fillText(ft.text, vx, vy);
       ctx.restore();
     }
   }
 
-  renderBossBanner(ctx) {
+  renderBossBanner(ctx, vw) {
     const boss = this.enemies.find((e) => e.type === 'boss' && e.hp > 0);
     if (!boss) return;
 
-    const bw = 420;
-    const bh = 16;
-    const bx = (CONFIG.CANVAS.width - bw) * 0.5;
-    const by = 14;
+    const bw = Math.min(420, vw - 40);
+    const bh = vw < 520 ? 11 : 15;
+    const bx = (vw - bw) * 0.5;
+    const by = 10;
 
     ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
-    ctx.fillRect(bx - 12, by - 8, bw + 24, 42);
+    ctx.fillRect(bx - 10, by - 6, bw + 20, bh + 24);
     ctx.strokeStyle = '#dc2626';
     ctx.lineWidth = 1.5;
-    ctx.strokeRect(bx - 12, by - 8, bw + 24, 42);
+    ctx.strokeRect(bx - 10, by - 6, bw + 20, bh + 24);
 
     ctx.fillStyle = '#1e293b';
-    ctx.fillRect(bx, by + 12, bw, bh);
+    ctx.fillRect(bx, by + 11, bw, bh);
     ctx.fillStyle = '#dc2626';
-    ctx.fillRect(bx, by + 12, bw * clamp(boss.hp / boss.maxHp, 0, 1), bh);
+    ctx.fillRect(bx, by + 11, bw * clamp(boss.hp / boss.maxHp, 0, 1), bh);
 
-    ctx.font = 'bold 12px "Malgun Gothic", sans-serif';
+    ctx.font = `bold ${vw < 520 ? 10 : 12}px "Malgun Gothic", sans-serif`;
     ctx.fillStyle = '#fecaca';
     ctx.textAlign = 'center';
-    ctx.fillText(`🐉 최종 보스: ${boss.name} (${boss.hp} / ${boss.maxHp})`, CONFIG.CANVAS.width * 0.5, by + 4);
+    ctx.fillText(`🐉 ${boss.name} (${boss.hp} / ${boss.maxHp})`, vw * 0.5, by + 3);
   }
 }
 

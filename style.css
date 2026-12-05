@@ -4,15 +4,21 @@
   padding: 0;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
+html,
 body {
   background-color: #090d14;
   color: #e6edf7;
   font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Segoe UI', sans-serif;
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
+  touch-action: manipulation;
+}
+
+body {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -22,6 +28,7 @@ body {
   position: relative;
   width: 1280px;
   height: 720px;
+  flex-shrink: 0;
   background: #0f1622;
   display: flex;
   flex-direction: column;
@@ -29,9 +36,10 @@ body {
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.75);
 }
 
-/* ==================== 상단 HUD (72px) ==================== */
+/* ==================== 상단 HUD (데스크톱 72px) ==================== */
 #hudBar {
   height: 72px;
+  flex-shrink: 0;
   background: linear-gradient(180deg, #1a2436 0%, #111927 100%);
   border-bottom: 2px solid #2b3b55;
   display: flex;
@@ -80,6 +88,7 @@ body {
   font-size: 12px;
   font-weight: 700;
   color: #cbd5e1;
+  white-space: nowrap;
 }
 
 .progress-track {
@@ -131,11 +140,12 @@ body {
 
 .synergy-box {
   flex: 1;
-  min-width: 240px;
+  min-width: 200px;
   background: #111826;
   border: 1px solid #26354d;
   border-radius: 8px;
   padding: 5px 10px;
+  overflow: hidden;
 }
 
 .synergy-header {
@@ -151,6 +161,11 @@ body {
   gap: 5px;
   flex-wrap: nowrap;
   overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.synergy-badges::-webkit-scrollbar {
+  display: none;
 }
 
 .synergy-badge {
@@ -200,32 +215,36 @@ body {
   color: #ffffff;
 }
 
-/* ==================== 중앙 캔버스 영역 (480px) ==================== */
+/* ==================== 중앙 캔버스 영역 ==================== */
 #canvasWrapper {
   position: relative;
-  width: 1280px;
-  height: 480px;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
   background: #0d1520;
 }
 
 #gameCanvas {
   display: block;
-  width: 1280px;
-  height: 480px;
+  width: 100%;
+  height: 100%;
   cursor: crosshair;
+  touch-action: manipulation;
 }
 
 .battle-toast {
   position: absolute;
-  top: 14px;
+  top: 12px;
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(15, 23, 42, 0.9);
+  max-width: 92%;
+  text-align: center;
+  background: rgba(15, 23, 42, 0.92);
   border: 1px solid #f59e0b;
   color: #fef08a;
-  padding: 7px 18px;
+  padding: 6px 16px;
   border-radius: 20px;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   pointer-events: none;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
@@ -235,14 +254,14 @@ body {
 
 .floating-upgrade-btn {
   position: absolute;
-  bottom: 16px;
-  right: 20px;
+  bottom: 12px;
+  right: 14px;
   background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
   color: #111827;
   border: 2px solid #fde68a;
   border-radius: 10px;
-  padding: 10px 18px;
-  font-size: 14px;
+  padding: 9px 15px;
+  font-size: 13px;
   font-weight: 800;
   cursor: pointer;
   box-shadow: 0 6px 20px rgba(245, 158, 11, 0.5);
@@ -253,9 +272,10 @@ body {
   filter: brightness(1.08);
 }
 
-/* ==================== 하단 컨트롤 패널 (168px) ==================== */
+/* ==================== 하단 컨트롤 패널 (데스크톱 168px) ==================== */
 #bottomPanel {
   height: 168px;
+  flex-shrink: 0;
   background: linear-gradient(180deg, #151f30 0%, #0d1420 100%);
   border-top: 2px solid #2b3b55;
   display: flex;
@@ -267,6 +287,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  min-width: 0;
 }
 
 .summon-section {
@@ -283,13 +304,17 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  height: 24px;
+  min-height: 22px;
+  gap: 6px;
 }
 
 .section-title {
   font-size: 13px;
   font-weight: 800;
   color: #cbd5e1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .section-title small {
@@ -308,6 +333,8 @@ body {
   font-size: 11px;
   font-weight: 700;
   cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .retreat-btn.active {
@@ -334,6 +361,7 @@ body {
   justify-content: space-between;
   cursor: pointer;
   transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+  min-width: 0;
 }
 
 .hero-card:hover {
@@ -356,33 +384,39 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 4px;
 }
 
 .hero-identity {
   display: flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
 }
 
 .hero-emoji {
   font-size: 24px;
+  flex-shrink: 0;
 }
 
 .hero-name-wrap {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .hero-name {
   font-size: 14px;
   font-weight: 800;
   color: #f8fafc;
+  white-space: nowrap;
 }
 
 .hero-role {
   font-size: 10px;
   font-weight: 700;
   color: #93c5fd;
+  white-space: nowrap;
 }
 
 .hero-cost-badge {
@@ -393,6 +427,8 @@ body {
   font-weight: 800;
   padding: 3px 7px;
   border-radius: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .hero-stats-line {
@@ -403,6 +439,8 @@ body {
   background: rgba(15, 23, 42, 0.55);
   padding: 4px 6px;
   border-radius: 5px;
+  gap: 4px;
+  white-space: nowrap;
 }
 
 .hero-lv-tag {
@@ -432,6 +470,7 @@ body {
   overflow: hidden;
   text-align: center;
   transition: border-color 0.15s, background 0.15s;
+  min-width: 0;
 }
 
 .skill-card.ready:hover {
@@ -473,6 +512,7 @@ body {
   font-weight: 800;
   color: #f1f5f9;
   z-index: 2;
+  white-space: nowrap;
 }
 
 .skill-desc {
@@ -499,11 +539,12 @@ body {
 .modal-backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(6, 10, 18, 0.82);
+  background: rgba(6, 10, 18, 0.84);
   backdrop-filter: blur(3px);
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 12px;
   z-index: 50;
 }
 
@@ -516,6 +557,10 @@ body {
   border: 2px solid #3c5278;
   border-radius: 14px;
   padding: 24px;
+  max-width: 96vw;
+  max-height: 92vh;
+  max-height: 92dvh;
+  overflow-y: auto;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
 }
 
@@ -532,6 +577,7 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  gap: 10px;
   margin-bottom: 18px;
 }
 
@@ -554,6 +600,7 @@ body {
   border-radius: 8px;
   font-size: 15px;
   font-weight: 800;
+  white-space: nowrap;
 }
 
 .upgrade-grid {
@@ -623,7 +670,8 @@ body {
 .modal-footer {
   display: flex;
   justify-content: flex-end;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .center-footer {
@@ -681,9 +729,464 @@ body {
   border: 1px solid #1e2d45;
 }
 
-/* 작은 브라우저 창 대응 스케일링 */
-@media (max-width: 1280px), (max-height: 720px) {
+/* ==================== 모바일 및 중소형 화면 전체 맞춤 반응형 ==================== */
+@media (max-width: 1279px), (max-height: 719px), (pointer: coarse) {
   #appContainer {
-    transform-origin: center center;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    box-shadow: none;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+  }
+}
+
+/* 1. 모바일 세로(Portrait) 및 태블릿 세로 레이아웃 */
+@media (max-width: 960px) and (orientation: portrait) {
+  #hudBar {
+    height: auto;
+    flex-wrap: wrap;
+    padding: 6px 8px;
+    gap: 5px;
+  }
+
+  .wave-box {
+    min-width: 0;
+    padding: 4px 8px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    order: 1;
+  }
+
+  .wave-title {
+    font-size: 13px;
+  }
+
+  .wave-sub {
+    font-size: 11px;
+    margin-top: 0;
+  }
+
+  .economy-box {
+    order: 2;
+    gap: 4px;
+    margin-left: auto;
+  }
+
+  .stat-pill {
+    padding: 4px 7px;
+    font-size: 11px;
+  }
+
+  .control-box {
+    order: 3;
+    gap: 4px;
+  }
+
+  .hud-btn {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+
+  .gauge-box {
+    order: 4;
+    width: calc(50% - 3px);
+    gap: 3px;
+  }
+
+  .gauge-label-row {
+    font-size: 10px;
+  }
+
+  .progress-track {
+    height: 9px;
+  }
+
+  .synergy-box {
+    order: 5;
+    width: 100%;
+    flex: 0 0 100%;
+    min-width: 0;
+    padding: 3px 6px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .synergy-header {
+    margin-bottom: 0;
+    font-size: 9px;
+    white-space: nowrap;
+  }
+
+  .synergy-badge {
+    font-size: 10px;
+    padding: 2px 5px;
+  }
+
+  /* 하단 패널 세로 적층 */
+  #bottomPanel {
+    height: auto;
+    flex-direction: column;
+    padding: 6px 8px;
+    gap: 6px;
+  }
+
+  .summon-section,
+  .skill-section {
+    flex: none;
+    width: 100%;
+    border-left: none;
+    padding-left: 0;
+    gap: 4px;
+  }
+
+  .skill-section {
+    border-top: 1px solid #26354d;
+    padding-top: 5px;
+  }
+
+  .section-header {
+    min-height: 20px;
+  }
+
+  .section-title {
+    font-size: 11px;
+  }
+
+  .section-title small {
+    display: none;
+  }
+
+  .retreat-btn {
+    font-size: 10px;
+    padding: 2px 7px;
+  }
+
+  .cards-row {
+    gap: 5px;
+  }
+
+  .hero-card {
+    padding: 5px 6px;
+    border-radius: 8px;
+    gap: 4px;
+  }
+
+  .hero-card-top {
+    flex-wrap: wrap;
+  }
+
+  .hero-emoji {
+    font-size: 18px;
+  }
+
+  .hero-name {
+    font-size: 11px;
+  }
+
+  .hero-role {
+    display: none;
+  }
+
+  .hero-cost-badge {
+    font-size: 10px;
+    padding: 1px 5px;
+  }
+
+  .hero-stats-line {
+    font-size: 9.5px;
+    padding: 2px 4px;
+    justify-content: space-around;
+  }
+
+  .hero-stats-line span:nth-child(2) {
+    display: none;
+  }
+
+  .skills-row {
+    gap: 5px;
+  }
+
+  .skill-card {
+    padding: 5px 4px;
+    border-radius: 8px;
+    flex-direction: row;
+    justify-content: center;
+    gap: 4px;
+    min-height: 40px;
+  }
+
+  .skill-icon {
+    font-size: 17px;
+    margin-top: 0;
+  }
+
+  .skill-name {
+    font-size: 11px;
+  }
+
+  .skill-desc {
+    display: none;
+  }
+
+  .skill-key {
+    top: 2px;
+    left: 3px;
+    font-size: 8px;
+    padding: 0 3px;
+  }
+
+  .skill-cd-overlay {
+    font-size: 13px;
+  }
+
+  /* 모달 모바일 세로 대응 */
+  .modal-card {
+    padding: 14px;
+  }
+
+  .modal-header {
+    flex-direction: column;
+    margin-bottom: 12px;
+  }
+
+  .modal-header h2 {
+    font-size: 18px;
+  }
+
+  .modal-gold-badge {
+    font-size: 13px;
+    padding: 5px 10px;
+  }
+
+  .upgrade-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .upgrade-item {
+    padding: 10px 8px;
+    gap: 6px;
+  }
+
+  .upgrade-item-icon {
+    font-size: 22px;
+  }
+
+  .upgrade-item-title {
+    font-size: 12px;
+  }
+
+  .upgrade-item-desc {
+    min-height: 0;
+    font-size: 10px;
+  }
+
+  .end-stats-box {
+    grid-template-columns: 1fr;
+    gap: 6px;
+    padding: 10px;
+  }
+
+  .primary-btn,
+  .secondary-btn {
+    width: 100%;
+    padding: 10px 14px;
+    font-size: 13px;
+  }
+}
+
+/* 2. 모바일 가로(Landscape) 슬림 레이아웃 */
+@media (max-height: 540px) and (orientation: landscape) {
+  #hudBar {
+    height: 42px;
+    padding: 0 8px;
+    gap: 6px;
+  }
+
+  .wave-box {
+    min-width: 92px;
+    padding: 2px 6px;
+  }
+
+  .wave-title {
+    font-size: 12px;
+  }
+
+  .wave-sub {
+    font-size: 9px;
+    margin-top: 0;
+  }
+
+  .gauge-box {
+    width: 125px;
+    gap: 2px;
+  }
+
+  .gauge-label-row {
+    font-size: 10px;
+  }
+
+  .progress-track {
+    height: 8px;
+  }
+
+  .stat-pill {
+    padding: 4px 6px;
+    font-size: 11px;
+  }
+
+  .synergy-box {
+    min-width: 110px;
+    padding: 2px 6px;
+  }
+
+  .synergy-header {
+    display: none;
+  }
+
+  .synergy-badge {
+    font-size: 10px;
+    padding: 2px 5px;
+  }
+
+  .hud-btn {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+
+  #bottomPanel {
+    height: 88px;
+    padding: 4px 8px;
+    gap: 8px;
+  }
+
+  .panel-section {
+    gap: 3px;
+  }
+
+  .skill-section {
+    padding-left: 8px;
+  }
+
+  .section-header {
+    min-height: 16px;
+  }
+
+  .section-title {
+    font-size: 11px;
+  }
+
+  .section-title small {
+    display: none;
+  }
+
+  .retreat-btn {
+    font-size: 10px;
+    padding: 1px 6px;
+  }
+
+  .cards-row,
+  .skills-row {
+    gap: 5px;
+  }
+
+  .hero-card {
+    padding: 4px 6px;
+    border-radius: 7px;
+  }
+
+  .hero-emoji {
+    font-size: 16px;
+  }
+
+  .hero-name {
+    font-size: 11px;
+  }
+
+  .hero-role {
+    display: none;
+  }
+
+  .hero-cost-badge {
+    font-size: 10px;
+    padding: 1px 4px;
+  }
+
+  .hero-stats-line {
+    font-size: 9px;
+    padding: 2px 4px;
+  }
+
+  .skill-card {
+    padding: 4px;
+    border-radius: 7px;
+  }
+
+  .skill-icon {
+    font-size: 16px;
+    margin-top: 2px;
+  }
+
+  .skill-name {
+    font-size: 10px;
+  }
+
+  .skill-desc {
+    display: none;
+  }
+
+  .skill-cd-overlay {
+    font-size: 13px;
+  }
+
+  /* 모달 모바일 가로 대응 */
+  .modal-card {
+    padding: 12px 16px;
+  }
+
+  .modal-header {
+    margin-bottom: 8px;
+  }
+
+  .modal-header h2 {
+    font-size: 17px;
+  }
+
+  .upgrade-grid {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .upgrade-item {
+    padding: 8px 6px;
+    gap: 4px;
+  }
+
+  .upgrade-item-icon {
+    font-size: 20px;
+  }
+
+  .upgrade-item-title {
+    font-size: 11px;
+  }
+
+  .upgrade-item-desc {
+    font-size: 9.5px;
+    min-height: 0;
+  }
+
+  .primary-btn,
+  .secondary-btn {
+    padding: 7px 14px;
+    font-size: 12px;
   }
 }
