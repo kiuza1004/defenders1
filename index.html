@@ -46,6 +46,8 @@
       </div>
 
       <div class="hud-group control-box">
+        <button id="shopBtn" class="hud-btn shop-highlight-btn" type="button" title="물약 상점 열기 (단축키 S)">🛒 상점</button>
+        <button id="bookmarkBtn" class="hud-btn bookmark-highlight-btn" type="button" title="책갈피 저장 · 회귀 (단축키 B)">🔖 책갈피</button>
         <button id="menuBtn" class="hud-btn menu-highlight-btn" type="button" title="게임 스토리 · 영웅/몬스터 도감 메뉴 (단축키 H)">📖 메뉴</button>
         <button id="soundBtn" class="hud-btn" type="button" title="사운드 켜기/끄기 (단축키 M)">🔊</button>
         <button id="speedBtn" class="hud-btn" type="button" title="게임 속도 전환">⏩ 1x</button>
@@ -56,6 +58,8 @@
     <!-- 중앙 전장 캔버스 영역 (1280 x 480) -->
     <main id="canvasWrapper">
       <canvas id="gameCanvas" width="1280" height="480"></canvas>
+      <div id="activeBuffBanner" class="active-buff-banner hidden"></div>
+      <div id="potionQuickBar" class="potion-quick-bar"></div>
       <div id="battleToast" class="battle-toast hidden"></div>
       <button id="resumeUpgradeModalBtn" class="floating-upgrade-btn hidden" type="button">
         ⚒️ 정비 모달 열기 / 다음 웨이브 출격
@@ -96,6 +100,8 @@
         <div id="upgradeList" class="upgrade-grid"></div>
 
         <div class="modal-footer">
+          <button id="upgradeBookmarkBtn" class="secondary-btn" type="button">🔖 책갈피 체크</button>
+          <button id="upgradeShopBtn" class="secondary-btn" type="button">🛒 물약 상점</button>
           <button id="inspectFieldBtn" class="secondary-btn" type="button">🔍 전장 배치 정비하기</button>
           <button id="nextWaveBtn" class="primary-btn" type="button">⚔️ 다음 웨이브 출격!</button>
         </div>
@@ -123,8 +129,51 @@
         <div id="menuTabContent" class="menu-tab-content"></div>
 
         <div class="modal-footer menu-footer">
-          <span class="menu-footer-tip">💡 전투 중에도 상단 [📖 메뉴] 버튼 또는 H 키로 언제든 다시 열 수 있습니다.</span>
-          <button id="closeMenuBtn" class="primary-btn" type="button">⚔️ 전장으로 출격하기!</button>
+          <span class="menu-footer-tip">💡 전투 중에도 [🛒 상점(S)] · [🔖 책갈피(B)] · [📖 메뉴(H)]를 언제든 열 수 있습니다.</span>
+          <div class="menu-footer-actions">
+            <button id="menuResumeBookmarkBtn" class="secondary-btn hidden" type="button">🔖 책갈피 이어하기</button>
+            <button id="closeMenuBtn" class="primary-btn" type="button">⚔️ 전장으로 출격하기!</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 물약 상점 모달 -->
+    <div id="shopModal" class="modal-backdrop hidden">
+      <div class="modal-card shop-modal-card">
+        <div class="modal-header">
+          <div>
+            <h2>🛒 왕국 연금술 상점</h2>
+            <p class="modal-subtitle">획득한 골드로 체력 증폭 · 무적 · 광폭 · 빙결 등 전략 물약을 구매하세요. (최대 5개씩 보관)</p>
+          </div>
+          <div class="modal-gold-badge">보유 골드: 💰 <span id="shopGoldText">0 G</span></div>
+        </div>
+
+        <div id="shopItemList" class="shop-grid"></div>
+
+        <div class="modal-footer">
+          <span class="menu-footer-tip">💡 구매한 물약은 전투 화면 하단 퀵바 클릭 또는 단축키 <strong>Q · W · E · R · T · Y</strong>로 즉시 사용합니다.</span>
+          <button id="closeShopBtn" class="primary-btn" type="button">⚔️ 전장으로 돌아가기</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 책갈피 (체크포인트 저장 / 회귀) 모달 -->
+    <div id="bookmarkModal" class="modal-backdrop hidden">
+      <div class="modal-card bookmark-modal-card">
+        <div class="modal-header">
+          <div>
+            <h2>🔖 책갈피 (체크포인트 회귀)</h2>
+            <p class="modal-subtitle">현재 진행 상태(웨이브 · 파티 · 레벨 · 골드 · 보유 물약)를 책갈피로 저장하면 게임이 종료되어도 언제든 그 시점으로 회귀할 수 있습니다.</p>
+          </div>
+          <button id="bookmarkTopCloseBtn" class="hud-btn" type="button" title="닫기 (ESC)">✕</button>
+        </div>
+
+        <div id="bookmarkSlotList" class="bookmark-slot-list"></div>
+
+        <div class="modal-footer">
+          <span class="menu-footer-tip">💾 책갈피는 기기에 영구 저장되어 앱·브라우저를 닫았다 다시 켜도 유지됩니다.</span>
+          <button id="closeBookmarkBtn" class="primary-btn" type="button">닫기</button>
         </div>
       </div>
     </div>
@@ -136,7 +185,9 @@
         <p id="endSummary" class="modal-subtitle">모든 웨이브의 마왕군 공세를 성공적으로 막아냈습니다!</p>
         <div id="endStats" class="end-stats-box"></div>
         <div class="modal-footer center-footer">
-          <button id="restartBtn" class="primary-btn" type="button">🔄 처음부터 다시 시작</button>
+          <button id="endReturnBookmarkBtn" class="primary-btn bookmark-return-btn hidden" type="button">🔖 책갈피로 회귀하기</button>
+          <button id="endOpenBookmarksBtn" class="secondary-btn hidden" type="button">📂 책갈피 선택</button>
+          <button id="restartBtn" class="secondary-btn" type="button">🔄 처음부터 다시 시작</button>
         </div>
       </div>
     </div>

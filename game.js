@@ -689,11 +689,82 @@ const CONFIG = {
 })();
 
 const ENEMY_CUSTOM_STORAGE_KEY = 'defenders1_custom_enemies_v1';
+const BOOKMARK_STORAGE_KEY = 'defenders1_bookmarks_v1';
+const BOOKMARK_SLOT_COUNT = 3;
 const ENEMY_IMAGE_DB_NAME = 'defenders1_custom_images_db';
 const ENEMY_IMAGE_STORE_NAME = 'enemySprites';
 const ENEMY_IMAGE_FALLBACK_KEY = 'defenders1_custom_enemy_images_v1';
 const ENEMY_IMAGE_EXPORT_SIZE = 256;
 const ENEMY_IMAGE_MAX_RAW_BYTES = 20 * 1024 * 1024; // 원본 최대 20MB (어떤 해상도든 256×256 자동 조정)
+
+const SHOP_ITEMS = [
+  {
+    id: 'hpBoost',
+    key: 'Q',
+    icon: '❤️',
+    name: '생명력 강화 영약',
+    basePrice: 80,
+    maxStack: 5,
+    duration: 15,
+    buffKey: 'hpBoostTimer',
+    desc: '모든 영웅 체력 60% 즉시 회복 + 성문 25% 수리 + 15초간 전 영웅 최대체력 +35% 증폭'
+  },
+  {
+    id: 'invincible',
+    key: 'W',
+    icon: '🛡️',
+    name: '황금 무적 영약',
+    basePrice: 140,
+    maxStack: 5,
+    duration: 6,
+    buffKey: 'invincibleTimer',
+    desc: '6초간 모든 아군 영웅과 성문이 완전 무적 상태가 되어 어떠한 피해도 받지 않습니다'
+  },
+  {
+    id: 'frenzy',
+    key: 'E',
+    icon: '🔥',
+    name: '광폭 화력 비약',
+    basePrice: 110,
+    maxStack: 5,
+    duration: 8,
+    buffKey: 'frenzyTimer',
+    desc: '8초간 전 영웅 공격력 +55%, 공격속도 +45%, 치명타 확률 +25% 폭발적 강화'
+  },
+  {
+    id: 'freeze',
+    key: 'R',
+    icon: '❄️',
+    name: '절대 빙결 물약',
+    basePrice: 120,
+    maxStack: 5,
+    duration: 4.5,
+    buffKey: null,
+    desc: '전장의 모든 몬스터·보스를 4.5초간 완전 빙결(기절)시키고 8.5초간 이동속도 40% 둔화'
+  },
+  {
+    id: 'manaSurge',
+    key: 'T',
+    icon: '💧',
+    name: '마나 폭주 영약',
+    basePrice: 70,
+    maxStack: 5,
+    duration: 10,
+    buffKey: 'manaSurgeTimer',
+    desc: '즉시 소환 코스트 +25 회복 + 10초간 코스트 자연 회복 속도 2배 가속'
+  },
+  {
+    id: 'goldRush',
+    key: 'Y',
+    icon: '💰',
+    name: '황금 축복 비약',
+    basePrice: 95,
+    maxStack: 5,
+    duration: 15,
+    buffKey: 'goldRushTimer',
+    desc: '15초간 적 처치 골드 2배 획득 + 모든 직업 액티브 스킬 쿨타임 즉시 50% 단축'
+  }
+];
 
 const ENEMY_VISUAL_OPTIONS = [
   { id: 'bat', label: '🦇 그림자 박쥐형' },
@@ -1255,6 +1326,8 @@ class DefendersGame {
       goldText: document.getElementById('goldText'),
       unitCountText: document.getElementById('unitCountText'),
       synergyList: document.getElementById('synergyList'),
+      shopBtn: document.getElementById('shopBtn'),
+      bookmarkBtn: document.getElementById('bookmarkBtn'),
       menuBtn: document.getElementById('menuBtn'),
       soundBtn: document.getElementById('soundBtn'),
       speedBtn: document.getElementById('speedBtn'),
@@ -1262,6 +1335,8 @@ class DefendersGame {
       retreatModeBtn: document.getElementById('retreatModeBtn'),
       heroCardsContainer: document.getElementById('heroCardsContainer'),
       skillCardsContainer: document.getElementById('skillCardsContainer'),
+      activeBuffBanner: document.getElementById('activeBuffBanner'),
+      potionQuickBar: document.getElementById('potionQuickBar'),
       battleToast: document.getElementById('battleToast'),
       resumeUpgradeModalBtn: document.getElementById('resumeUpgradeModalBtn'),
       upgradeModal: document.getElementById('upgradeModal'),
@@ -1269,17 +1344,30 @@ class DefendersGame {
       upgradeModalReward: document.getElementById('upgradeModalReward'),
       modalGoldText: document.getElementById('modalGoldText'),
       upgradeList: document.getElementById('upgradeList'),
+      upgradeBookmarkBtn: document.getElementById('upgradeBookmarkBtn'),
+      upgradeShopBtn: document.getElementById('upgradeShopBtn'),
       inspectFieldBtn: document.getElementById('inspectFieldBtn'),
       nextWaveBtn: document.getElementById('nextWaveBtn'),
       gameMenuModal: document.getElementById('gameMenuModal'),
       menuTabs: document.getElementById('menuTabs'),
       menuTabContent: document.getElementById('menuTabContent'),
       menuTopCloseBtn: document.getElementById('menuTopCloseBtn'),
+      menuResumeBookmarkBtn: document.getElementById('menuResumeBookmarkBtn'),
       closeMenuBtn: document.getElementById('closeMenuBtn'),
+      shopModal: document.getElementById('shopModal'),
+      shopGoldText: document.getElementById('shopGoldText'),
+      shopItemList: document.getElementById('shopItemList'),
+      closeShopBtn: document.getElementById('closeShopBtn'),
+      bookmarkModal: document.getElementById('bookmarkModal'),
+      bookmarkSlotList: document.getElementById('bookmarkSlotList'),
+      bookmarkTopCloseBtn: document.getElementById('bookmarkTopCloseBtn'),
+      closeBookmarkBtn: document.getElementById('closeBookmarkBtn'),
       gameEndModal: document.getElementById('gameEndModal'),
       endTitle: document.getElementById('endTitle'),
       endSummary: document.getElementById('endSummary'),
       endStats: document.getElementById('endStats'),
+      endReturnBookmarkBtn: document.getElementById('endReturnBookmarkBtn'),
+      endOpenBookmarksBtn: document.getElementById('endOpenBookmarksBtn'),
       restartBtn: document.getElementById('restartBtn')
     };
 
@@ -1292,9 +1380,14 @@ class DefendersGame {
     this.lastTapHeroId = null;
     this.lastTapTime = 0;
     this.menuOpen = false;
+    this.shopOpen = false;
+    this.bookmarkOpen = false;
     this.activeMenuTab = 'story';
     this.pausedBeforeMenu = false;
+    this.pausedBeforeShop = false;
+    this.pausedBeforeBookmark = false;
     this.hasStartedBattle = false;
+    this.bookmarks = [null, null, null];
     this.customEnemies = {};
     this.customEnemyImageUrls = {};
     this.customEnemyImages = {};
@@ -1302,6 +1395,7 @@ class DefendersGame {
     this.editingEnemyId = null;
     this.sound = new SoundManager();
 
+    this.loadBookmarksFromStorage();
     this.loadCustomEnemies();
     this.loadCustomEnemyImages();
     this.resetState();
@@ -1348,6 +1442,18 @@ class DefendersGame {
       clericHasteTimer: 0
     };
 
+    this.potions = {};
+    for (const item of SHOP_ITEMS) {
+      this.potions[item.id] = 0;
+    }
+    this.potionBuffs = {
+      hpBoostTimer: 0,
+      invincibleTimer: 0,
+      frenzyTimer: 0,
+      manaSurgeTimer: 0,
+      goldRushTimer: 0
+    };
+
     this.activeSynergies = new Set();
     this.synergyMods = this.computeSynergyMods();
 
@@ -1361,8 +1467,18 @@ class DefendersGame {
     if (this.dom.gameMenuModal) {
       this.dom.gameMenuModal.classList.add('hidden');
     }
+    if (this.dom.shopModal) {
+      this.dom.shopModal.classList.add('hidden');
+    }
+    if (this.dom.bookmarkModal) {
+      this.dom.bookmarkModal.classList.add('hidden');
+    }
     this.menuOpen = false;
+    this.shopOpen = false;
+    this.bookmarkOpen = false;
     this.pausedBeforeMenu = false;
+    this.pausedBeforeShop = false;
+    this.pausedBeforeBookmark = false;
     this.dom.pauseBtn.textContent = '⏸ 정지';
     this.dom.pauseBtn.classList.remove('active-toggle');
     this.dom.speedBtn.textContent = '⏩ 1x';
@@ -1370,6 +1486,7 @@ class DefendersGame {
 
     this.startWave(0);
     this.renderStaticUI();
+    this.syncBookmarkButtons();
     this.updateDynamicUI();
   }
 
@@ -1389,6 +1506,63 @@ class DefendersGame {
     window.addEventListener('touchstart', unlockAudio, { passive: true });
     window.addEventListener('mousedown', unlockAudio, { passive: true });
     window.addEventListener('keydown', unlockAudio);
+
+    if (this.dom.shopBtn) {
+      this.dom.shopBtn.addEventListener('click', () => {
+        if (this.shopOpen) {
+          this.closeShopModal();
+        } else {
+          this.openShopModal();
+        }
+      });
+    }
+
+    if (this.dom.bookmarkBtn) {
+      this.dom.bookmarkBtn.addEventListener('click', () => {
+        if (this.bookmarkOpen) {
+          this.closeBookmarkModal();
+        } else {
+          this.openBookmarkModal();
+        }
+      });
+    }
+
+    if (this.dom.closeShopBtn) {
+      this.dom.closeShopBtn.addEventListener('click', () => this.closeShopModal());
+    }
+    if (this.dom.bookmarkTopCloseBtn) {
+      this.dom.bookmarkTopCloseBtn.addEventListener('click', () => this.closeBookmarkModal());
+    }
+    if (this.dom.closeBookmarkBtn) {
+      this.dom.closeBookmarkBtn.addEventListener('click', () => this.closeBookmarkModal());
+    }
+    if (this.dom.upgradeBookmarkBtn) {
+      this.dom.upgradeBookmarkBtn.addEventListener('click', () => this.openBookmarkModal());
+    }
+    if (this.dom.upgradeShopBtn) {
+      this.dom.upgradeShopBtn.addEventListener('click', () => this.openShopModal());
+    }
+    if (this.dom.menuResumeBookmarkBtn) {
+      this.dom.menuResumeBookmarkBtn.addEventListener('click', () => {
+        const latest = this.getLatestBookmarkSlot();
+        if (latest !== -1) {
+          this.loadBookmark(latest);
+        } else {
+          this.openBookmarkModal();
+        }
+      });
+    }
+    if (this.dom.endReturnBookmarkBtn) {
+      this.dom.endReturnBookmarkBtn.addEventListener('click', () => {
+        const latest = this.getLatestBookmarkSlot();
+        if (latest !== -1) {
+          this.loadBookmark(latest);
+        }
+      });
+    }
+    if (this.dom.endOpenBookmarksBtn) {
+      this.dom.endOpenBookmarksBtn.addEventListener('click', () => this.openBookmarkModal());
+    }
 
     if (this.dom.menuBtn) {
       this.dom.menuBtn.addEventListener('click', () => {
@@ -1501,8 +1675,6 @@ class DefendersGame {
     });
 
     window.addEventListener('keydown', (e) => {
-      if (this.phase === 'ended') return;
-
       const targetTag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
       const isTypingInput = targetTag === 'INPUT' || targetTag === 'TEXTAREA' || targetTag === 'SELECT';
       if (isTypingInput) {
@@ -1517,11 +1689,67 @@ class DefendersGame {
         return;
       }
 
+      if (e.key === 'Escape') {
+        if (this.bookmarkOpen) {
+          this.closeBookmarkModal();
+          return;
+        }
+        if (this.shopOpen) {
+          this.closeShopModal();
+          return;
+        }
+        if (this.menuOpen) {
+          if (this.editingEnemyId) {
+            this.editingEnemyId = null;
+            this.renderMenuTab('enemies');
+            return;
+          }
+          this.closeGameMenu();
+          return;
+        }
+        this.retreatMode = false;
+        this.selectedHeroId = null;
+        this.updateDynamicUI();
+        return;
+      }
+
+      if (e.key === 'b' || e.key === 'B') {
+        e.preventDefault();
+        if (this.bookmarkOpen) {
+          this.closeBookmarkModal();
+        } else {
+          this.openBookmarkModal();
+        }
+        return;
+      }
+
+      if (this.phase === 'ended') return;
+
       if (['1', '2', '3', '4'].includes(e.key)) {
         e.preventDefault();
         this.activateSkill(e.key);
+      } else if (['q', 'w', 'e', 'r', 't', 'y'].includes(e.key.toLowerCase())) {
+        if (!this.menuOpen && !this.shopOpen && !this.bookmarkOpen) {
+          const matchedItem = SHOP_ITEMS.find((it) => it.key === e.key.toUpperCase());
+          if (matchedItem) {
+            e.preventDefault();
+            this.usePotion(matchedItem.id);
+          }
+        }
+      } else if (e.key === 's' || e.key === 'S') {
+        e.preventDefault();
+        if (this.shopOpen) {
+          this.closeShopModal();
+        } else {
+          this.openShopModal();
+        }
       } else if (e.code === 'Space') {
-        if (this.dom.upgradeModal.classList.contains('hidden')) {
+        if (
+          this.dom.upgradeModal.classList.contains('hidden') &&
+          !this.menuOpen &&
+          !this.shopOpen &&
+          !this.bookmarkOpen
+        ) {
           e.preventDefault();
           this.togglePause();
         }
@@ -1536,19 +1764,6 @@ class DefendersGame {
         const muted = this.sound.toggleMute();
         this.syncSoundButton();
         this.showToast(muted ? '🔇 사운드 음소거' : '🔊 사운드 켜짐');
-      } else if (e.key === 'Escape') {
-        if (this.menuOpen) {
-          if (this.editingEnemyId) {
-            this.editingEnemyId = null;
-            this.renderMenuTab('enemies');
-            return;
-          }
-          this.closeGameMenu();
-          return;
-        }
-        this.retreatMode = false;
-        this.selectedHeroId = null;
-        this.updateDynamicUI();
       }
     });
   }
@@ -1628,6 +1843,7 @@ class DefendersGame {
         isInitialLaunch && !this.hasStartedBattle ? '⚔️ 게임 시작하기 (출격!)' : '⚔️ 전장으로 돌아가기';
     }
     this.renderMenuTab(tab);
+    this.syncBookmarkButtons();
     this.dom.gameMenuModal.classList.remove('hidden');
   }
 
@@ -1646,6 +1862,597 @@ class DefendersGame {
     }
     this.dom.pauseBtn.textContent = this.paused ? '▶ 계속' : '⏸ 정지';
     this.dom.pauseBtn.classList.toggle('active-toggle', this.paused);
+  }
+
+  /**
+   * ============================================================================
+   * 책갈피 (체크포인트 영구 저장 · 게임 종료 후에도 회귀 가능)
+   * ============================================================================
+   */
+  loadBookmarksFromStorage() {
+    this.bookmarks = Array.from({ length: BOOKMARK_SLOT_COUNT }, () => null);
+    try {
+      if (!window.localStorage) return;
+      const raw = window.localStorage.getItem(BOOKMARK_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return;
+      for (let i = 0; i < BOOKMARK_SLOT_COUNT; i++) {
+        const bm = parsed[i];
+        if (bm && typeof bm === 'object' && Number.isInteger(bm.waveIndex) && bm.levels) {
+          this.bookmarks[i] = bm;
+        }
+      }
+    } catch (_) {
+      this.bookmarks = Array.from({ length: BOOKMARK_SLOT_COUNT }, () => null);
+    }
+  }
+
+  saveBookmarksToStorage() {
+    try {
+      if (!window.localStorage) return;
+      window.localStorage.setItem(BOOKMARK_STORAGE_KEY, JSON.stringify(this.bookmarks));
+    } catch (_) {}
+  }
+
+  getLatestBookmarkSlot() {
+    let bestIdx = -1;
+    let bestTime = -1;
+    for (let i = 0; i < this.bookmarks.length; i++) {
+      const bm = this.bookmarks[i];
+      if (bm && (bm.savedAt || 0) >= bestTime) {
+        bestTime = bm.savedAt || 0;
+        bestIdx = i;
+      }
+    }
+    return bestIdx;
+  }
+
+  formatBookmarkTime(ts) {
+    try {
+      const d = new Date(ts);
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    } catch (_) {
+      return '';
+    }
+  }
+
+  syncBookmarkButtons() {
+    const latestIdx = this.getLatestBookmarkSlot();
+    const latest = latestIdx !== -1 ? this.bookmarks[latestIdx] : null;
+    const waveLabel = latest ? `WAVE ${latest.waveIndex + 1}` : '';
+
+    if (this.dom.menuResumeBookmarkBtn) {
+      if (latest) {
+        this.dom.menuResumeBookmarkBtn.textContent = `🔖 책갈피 회귀 (${waveLabel})`;
+        this.dom.menuResumeBookmarkBtn.classList.remove('hidden');
+      } else {
+        this.dom.menuResumeBookmarkBtn.classList.add('hidden');
+      }
+    }
+
+    if (this.dom.endReturnBookmarkBtn) {
+      if (latest) {
+        this.dom.endReturnBookmarkBtn.textContent = `🔖 책갈피로 회귀 (${waveLabel} · 슬롯 ${latestIdx + 1})`;
+        this.dom.endReturnBookmarkBtn.classList.remove('hidden');
+      } else {
+        this.dom.endReturnBookmarkBtn.classList.add('hidden');
+      }
+    }
+
+    if (this.dom.endOpenBookmarksBtn) {
+      this.dom.endOpenBookmarksBtn.classList.toggle('hidden', !latest);
+    }
+  }
+
+  openBookmarkModal() {
+    if (!this.dom.bookmarkModal) return;
+    if (!this.bookmarkOpen) {
+      this.pausedBeforeBookmark = this.paused;
+    }
+    if (this.shopOpen) this.closeShopModal();
+    this.bookmarkOpen = true;
+    if (this.phase !== 'ended') {
+      this.paused = true;
+      this.dom.pauseBtn.textContent = '▶ 계속';
+      this.dom.pauseBtn.classList.add('active-toggle');
+    }
+    this.renderBookmarkSlots();
+    this.dom.bookmarkModal.classList.remove('hidden');
+  }
+
+  closeBookmarkModal() {
+    if (!this.bookmarkOpen || !this.dom.bookmarkModal) return;
+    this.bookmarkOpen = false;
+    this.dom.bookmarkModal.classList.add('hidden');
+    if (this.phase !== 'ended' && !this.menuOpen && !this.shopOpen) {
+      this.paused = this.pausedBeforeBookmark;
+      this.dom.pauseBtn.textContent = this.paused ? '▶ 계속' : '⏸ 정지';
+      this.dom.pauseBtn.classList.toggle('active-toggle', this.paused);
+    }
+  }
+
+  saveBookmark(slotIdx) {
+    if (slotIdx < 0 || slotIdx >= BOOKMARK_SLOT_COUNT) return false;
+    if (this.phase === 'ended') {
+      this.sound.playError();
+      this.showToast('게임 종료 상태에서는 새 책갈피를 저장할 수 없습니다.');
+      return false;
+    }
+
+    const waveCfg = CONFIG.WAVES[this.waveIndex] || { title: `WAVE ${this.waveIndex + 1}` };
+    const snapshot = {
+      version: 1,
+      slot: slotIdx + 1,
+      savedAt: Date.now(),
+      waveIndex: this.waveIndex,
+      waveTitle: waveCfg.title,
+      phase: this.phase === 'intermission' ? 'intermission' : 'combat',
+      gold: this.gold,
+      cost: Math.floor(this.cost),
+      maxCost: this.maxCost,
+      baseHp: Math.max(1, Math.round(this.baseHp)),
+      baseMaxHp: this.baseMaxHp,
+      levels: { ...this.levels },
+      heroes: this.heroes
+        .filter((h) => h.hp > 0)
+        .map((h) => ({
+          type: h.type,
+          lane: h.lane,
+          col: h.col,
+          hp: Math.max(1, Math.round(h.hp))
+        })),
+      potions: { ...this.potions },
+      totalKills: this.totalKills,
+      totalGoldEarned: this.totalGoldEarned
+    };
+
+    this.bookmarks[slotIdx] = snapshot;
+    this.saveBookmarksToStorage();
+    this.syncBookmarkButtons();
+    if (this.bookmarkOpen) this.renderBookmarkSlots();
+    this.sound.playUpgrade();
+    this.showToast(`🔖 책갈피 슬롯 ${slotIdx + 1} 저장 완료! (WAVE ${snapshot.waveIndex + 1})`);
+    return true;
+  }
+
+  loadBookmark(slotIdx) {
+    const bm = this.bookmarks[slotIdx];
+    if (!bm) {
+      this.sound.playError();
+      this.showToast('저장된 책갈피가 없는 슬롯입니다.');
+      return false;
+    }
+
+    // 모든 모달 정리
+    this.menuOpen = false;
+    this.shopOpen = false;
+    this.bookmarkOpen = false;
+    this.hasStartedBattle = true;
+    this.dom.gameEndModal.classList.add('hidden');
+    this.dom.upgradeModal.classList.add('hidden');
+    this.dom.resumeUpgradeModalBtn.classList.add('hidden');
+    if (this.dom.gameMenuModal) this.dom.gameMenuModal.classList.add('hidden');
+    if (this.dom.shopModal) this.dom.shopModal.classList.add('hidden');
+    if (this.dom.bookmarkModal) this.dom.bookmarkModal.classList.add('hidden');
+
+    // 저장된 게임 상태 복원
+    this.waveIndex = clamp(bm.waveIndex || 0, 0, CONFIG.WAVES.length - 1);
+    this.levels = {
+      knight: clamp(bm.levels.knight || 1, 1, CONFIG.UPGRADES.maxLevel),
+      warrior: clamp(bm.levels.warrior || 1, 1, CONFIG.UPGRADES.maxLevel),
+      archer: clamp(bm.levels.archer || 1, 1, CONFIG.UPGRADES.maxLevel),
+      cleric: clamp(bm.levels.cleric || 1, 1, CONFIG.UPGRADES.maxLevel),
+      base: clamp(bm.levels.base || 1, 1, CONFIG.UPGRADES.maxLevel)
+    };
+    this.gold = Math.max(0, Math.round(bm.gold || 0));
+    this.maxCost = Math.max(
+      CONFIG.ECONOMY.maxCost,
+      CONFIG.ECONOMY.maxCost + (this.levels.base - 1) * CONFIG.BASE.upgradeMaxCostBonus
+    );
+    this.cost = clamp(bm.cost || CONFIG.ECONOMY.initialCost, 0, this.maxCost);
+    this.baseMaxHp = this.computeBaseMaxHp(this.levels.base);
+    this.baseHp = clamp(bm.baseHp || this.baseMaxHp, 1, this.baseMaxHp);
+    this.totalKills = Math.max(0, bm.totalKills || 0);
+    this.totalGoldEarned = Math.max(this.gold, bm.totalGoldEarned || this.gold);
+
+    this.potions = {};
+    for (const item of SHOP_ITEMS) {
+      this.potions[item.id] = clamp(
+        bm.potions && Number.isFinite(bm.potions[item.id]) ? Math.floor(bm.potions[item.id]) : 0,
+        0,
+        item.maxStack
+      );
+    }
+    this.potionBuffs = {
+      hpBoostTimer: 0,
+      invincibleTimer: 0,
+      frenzyTimer: 0,
+      manaSurgeTimer: 0,
+      goldRushTimer: 0
+    };
+    this.skillCooldowns = { '1': 0, '2': 0, '3': 0, '4': 0 };
+    this.globalBuffs = { clericHasteTimer: 0 };
+
+    // 전장 엔티티 초기화 및 영웅 복원
+    this.heroes = [];
+    this.enemies = [];
+    this.projectiles = [];
+    this.effects = [];
+    this.floatingTexts = [];
+    this.retreatMode = false;
+    this.nextEntityId = 1;
+
+    if (Array.isArray(bm.heroes)) {
+      for (const hData of bm.heroes) {
+        const cfg = CONFIG.HEROES[hData.type];
+        if (!cfg) continue;
+        const lane = clamp(Math.floor(hData.lane), 0, CONFIG.CANVAS.lanes - 1);
+        const col = clamp(Math.floor(hData.col), 0, CONFIG.CANVAS.cols - 1);
+        if (this.getHeroAt(lane, col)) continue;
+        const center = getTileCenter(lane, col);
+        const base = this.computeHeroBaseStats(hData.type);
+        this.heroes.push({
+          uid: this.nextEntityId++,
+          type: hData.type,
+          name: cfg.name,
+          emoji: cfg.emoji,
+          color: cfg.color,
+          lane,
+          col,
+          x: center.x,
+          y: center.y,
+          maxHp: base.maxHp,
+          hp: base.maxHp,
+          atk: base.atk,
+          def: base.def,
+          heal: base.heal,
+          range: base.range,
+          baseAttackInterval: base.attackInterval,
+          attackCooldown: 0.15,
+          attackAnim: 0,
+          baseBlockCount: base.blockCount,
+          cleaveTargets: cfg.cleaveTargets,
+          critChance: cfg.critChance,
+          critMultiplier: cfg.critMultiplier,
+          shieldBuffTimer: 0
+        });
+      }
+    }
+
+    this.refreshAllHeroStats(false);
+    // 시너지 반영 후 저장 당시 체력으로 정확히 보정
+    if (Array.isArray(bm.heroes)) {
+      for (let i = 0; i < this.heroes.length && i < bm.heroes.length; i++) {
+        this.heroes[i].hp = clamp(bm.heroes[i].hp || this.heroes[i].maxHp, 1, this.heroes[i].maxHp);
+      }
+    }
+
+    this.paused = false;
+    this.dom.pauseBtn.textContent = '⏸ 정지';
+    this.dom.pauseBtn.classList.remove('active-toggle');
+
+    if (bm.phase === 'intermission' && this.waveIndex < CONFIG.WAVES.length - 1) {
+      this.phase = 'intermission';
+      this.spawnQueue = [];
+      this.renderStaticUI();
+      this.openUpgradeModal(false);
+      this.showToast(`🔖 책갈피 슬롯 ${slotIdx + 1} (WAVE ${this.waveIndex + 1} 정비)로 회귀했습니다!`);
+    } else {
+      this.phase = 'combat';
+      this.startWave(this.waveIndex);
+      this.renderStaticUI();
+      this.showToast(`🔖 책갈피 슬롯 ${slotIdx + 1} (WAVE ${this.waveIndex + 1})로 회귀했습니다!`);
+    }
+
+    this.syncBookmarkButtons();
+    this.updateDynamicUI();
+    return true;
+  }
+
+  deleteBookmark(slotIdx) {
+    if (slotIdx < 0 || slotIdx >= BOOKMARK_SLOT_COUNT) return;
+    this.bookmarks[slotIdx] = null;
+    this.saveBookmarksToStorage();
+    this.syncBookmarkButtons();
+    if (this.bookmarkOpen) this.renderBookmarkSlots();
+    this.showToast(`🗑️ 책갈피 슬롯 ${slotIdx + 1}이 삭제되었습니다.`);
+  }
+
+  renderBookmarkSlots() {
+    if (!this.dom.bookmarkSlotList) return;
+    this.dom.bookmarkSlotList.innerHTML = '';
+
+    for (let i = 0; i < BOOKMARK_SLOT_COUNT; i++) {
+      const bm = this.bookmarks[i];
+      const card = document.createElement('div');
+      card.className = `bookmark-slot-card${bm ? ' is-filled' : ''}`;
+
+      if (bm) {
+        const potionCount = Object.values(bm.potions || {}).reduce((acc, v) => acc + (Number(v) || 0), 0);
+        const phaseLabel = bm.phase === 'intermission' ? '정비 중' : '전투 시작';
+        card.innerHTML = `
+          <div class="bookmark-slot-info">
+            <div class="bookmark-slot-title">🔖 슬롯 ${i + 1} · WAVE ${bm.waveIndex + 1} (${phaseLabel})</div>
+            <div class="bookmark-slot-meta">
+              💰 ${bm.gold}G · 🏰 성문 ${bm.baseHp}/${bm.baseMaxHp} · 👥 파티 ${Array.isArray(bm.heroes) ? bm.heroes.length : 0}명 · 🧪 물약 ${potionCount}개<br />
+              레벨: 🛡️${bm.levels.knight} / ⚔️${bm.levels.warrior} / 🏹${bm.levels.archer} / ✨${bm.levels.cleric} / 🏰${bm.levels.base}
+            </div>
+            <div class="bookmark-slot-time">저장 시각: ${this.formatBookmarkTime(bm.savedAt)}</div>
+          </div>
+          <div class="bookmark-slot-actions">
+            <button type="button" class="mini-action-btn edit-btn" data-bm-load="${i}">⏪ 이 시점으로 회귀</button>
+            ${this.phase !== 'ended' ? `<button type="button" class="mini-action-btn" data-bm-save="${i}">💾 현재 상태 덮어쓰기</button>` : ''}
+            <button type="button" class="mini-action-btn danger-btn" data-bm-del="${i}">🗑️ 삭제</button>
+          </div>
+        `;
+      } else {
+        card.innerHTML = `
+          <div class="bookmark-slot-info">
+            <div class="bookmark-slot-title">🔖 슬롯 ${i + 1} (비어 있음)</div>
+            <div class="bookmark-slot-meta">현재 웨이브·영웅 배치·레벨·골드·보유 물약을 체크해 두면 패배하거나 게임을 꺼도 바로 회귀할 수 있습니다.</div>
+          </div>
+          <div class="bookmark-slot-actions">
+            <button type="button" class="mini-action-btn edit-btn" data-bm-save="${i}" ${this.phase === 'ended' ? 'disabled' : ''}>🔖 여기에 책갈피 체크</button>
+          </div>
+        `;
+      }
+
+      const loadBtn = card.querySelector(`[data-bm-load="${i}"]`);
+      if (loadBtn) loadBtn.addEventListener('click', () => this.loadBookmark(i));
+
+      const saveBtn = card.querySelector(`[data-bm-save="${i}"]`);
+      if (saveBtn) saveBtn.addEventListener('click', () => this.saveBookmark(i));
+
+      const delBtn = card.querySelector(`[data-bm-del="${i}"]`);
+      if (delBtn) delBtn.addEventListener('click', () => this.deleteBookmark(i));
+
+      this.dom.bookmarkSlotList.appendChild(card);
+    }
+  }
+
+  /**
+   * ============================================================================
+   * 물약 상점 (골드 구매 · 체력 증폭 · 무적 · 광폭 · 빙결 · 마나 · 골드 2배)
+   * ============================================================================
+   */
+  getShopItemPrice(item) {
+    const w = this.waveIndex;
+    const raw = item.basePrice * (1 + w * 0.22 + Math.pow(w, 1.35) * 0.015);
+    return Math.max(item.basePrice, Math.round(raw / 5) * 5);
+  }
+
+  openShopModal() {
+    if (!this.dom.shopModal || this.phase === 'ended') return;
+    if (!this.shopOpen) {
+      this.pausedBeforeShop = this.paused;
+    }
+    if (this.bookmarkOpen) this.closeBookmarkModal();
+    this.shopOpen = true;
+    this.paused = true;
+    this.dom.pauseBtn.textContent = '▶ 계속';
+    this.dom.pauseBtn.classList.add('active-toggle');
+    this.renderShopItems();
+    this.dom.shopModal.classList.remove('hidden');
+  }
+
+  closeShopModal() {
+    if (!this.shopOpen || !this.dom.shopModal) return;
+    this.shopOpen = false;
+    this.dom.shopModal.classList.add('hidden');
+    if (this.phase !== 'ended' && !this.menuOpen && !this.bookmarkOpen) {
+      this.paused = this.pausedBeforeShop;
+      this.dom.pauseBtn.textContent = this.paused ? '▶ 계속' : '⏸ 정지';
+      this.dom.pauseBtn.classList.toggle('active-toggle', this.paused);
+    }
+  }
+
+  renderShopItems() {
+    if (!this.dom.shopItemList || !this.dom.shopGoldText) return;
+    this.dom.shopGoldText.textContent = `${this.gold} G`;
+    this.dom.shopItemList.innerHTML = '';
+
+    for (const item of SHOP_ITEMS) {
+      const price = this.getShopItemPrice(item);
+      const count = this.potions[item.id] || 0;
+      const isFull = count >= item.maxStack;
+      const canBuy = !isFull && this.gold >= price;
+      const canUse = count > 0 && this.phase !== 'ended';
+
+      const card = document.createElement('div');
+      card.className = 'shop-item-card';
+      card.innerHTML = `
+        <div class="shop-item-top">
+          <span class="shop-item-name">${item.icon} ${item.name}</span>
+          <span class="shop-item-stock${count > 0 ? ' has-stock' : ''}">보유 ${count} / ${item.maxStack}</span>
+        </div>
+        <div class="shop-item-desc">${item.desc}</div>
+        <div class="shop-item-meta">단축키 [${item.key}] · 지속 ${item.duration}초 · WAVE ${this.waveIndex + 1} 시세</div>
+        <div class="shop-item-actions">
+          <button type="button" class="shop-buy-btn" ${canBuy ? '' : 'disabled'}>
+            ${isFull ? '보관 한도 도달' : `💰 ${price} G 구매`}
+          </button>
+          <button type="button" class="shop-use-btn" ${canUse ? '' : 'disabled'}>✨ 사용</button>
+        </div>
+      `;
+
+      card.querySelector('.shop-buy-btn').addEventListener('click', () => this.buyShopItem(item.id));
+      card.querySelector('.shop-use-btn').addEventListener('click', () => {
+        if (this.usePotion(item.id)) {
+          this.renderShopItems();
+        }
+      });
+
+      this.dom.shopItemList.appendChild(card);
+    }
+  }
+
+  buyShopItem(itemId) {
+    const item = SHOP_ITEMS.find((it) => it.id === itemId);
+    if (!item) return false;
+    const count = this.potions[item.id] || 0;
+    if (count >= item.maxStack) {
+      this.sound.playError();
+      this.showToast(`${item.name}은(는) 최대 ${item.maxStack}개까지 보관할 수 있습니다.`);
+      return false;
+    }
+
+    const price = this.getShopItemPrice(item);
+    if (this.gold < price) {
+      this.sound.playError();
+      this.showToast(`골드가 부족합니다! (필요: ${price} G)`);
+      return false;
+    }
+
+    this.gold -= price;
+    this.potions[item.id] = count + 1;
+    this.sound.playUpgrade();
+    this.showToast(`🛒 ${item.icon} ${item.name} 구매 완료! (보유: ${this.potions[item.id]}개)`);
+
+    if (this.shopOpen) this.renderShopItems();
+    if (!this.dom.upgradeModal.classList.contains('hidden')) {
+      this.renderUpgradeCards();
+    }
+    this.updateDynamicUI();
+    return true;
+  }
+
+  usePotion(itemId) {
+    if (this.phase === 'ended') return false;
+    const item = SHOP_ITEMS.find((it) => it.id === itemId);
+    if (!item) return false;
+
+    const count = this.potions[item.id] || 0;
+    if (count <= 0) {
+      this.sound.playError();
+      this.showToast(`${item.icon} ${item.name}이(가) 없습니다. 상점(S)에서 골드로 구매하세요!`);
+      return false;
+    }
+
+    this.potions[item.id] = count - 1;
+    this.sound.playSkill('4');
+
+    if (item.id === 'hpBoost') {
+      // 체력 증폭 + 전 영웅 60% 회복 + 성문 25% 수리
+      this.potionBuffs.hpBoostTimer = item.duration;
+      this.refreshAllHeroStats(true);
+      for (const h of this.heroes) {
+        const healAmt = Math.round(h.maxHp * 0.6);
+        h.hp = Math.min(h.maxHp, h.hp + healAmt);
+        this.addFloatingText(h.x, h.y - 28, `❤️ +${healAmt}`, '#4ade80');
+        this.effects.push({
+          type: 'ring',
+          x: h.x,
+          y: h.y,
+          radius: 12,
+          maxRadius: 58,
+          color: '#4ade80',
+          alpha: 0.9,
+          duration: 0.45,
+          elapsed: 0
+        });
+      }
+      const baseHeal = Math.round(this.baseMaxHp * 0.25);
+      this.baseHp = Math.min(this.baseMaxHp, this.baseHp + baseHeal);
+      this.addFloatingText(CONFIG.CANVAS.baseLineX + 20, 220, `🏰 성문 +${baseHeal}`, '#86efac');
+      this.showToast(`❤️ 생명력 강화 영약 발동! (15초간 최대체력 +35% & 대량 회복)`);
+    } else if (item.id === 'invincible') {
+      // 6초간 전 영웅 & 성문 완전 무적
+      this.potionBuffs.invincibleTimer = item.duration;
+      for (const h of this.heroes) {
+        this.addFloatingText(h.x, h.y - 30, '🛡️ 완전 무적!', '#fde047');
+        this.effects.push({
+          type: 'ring',
+          x: h.x,
+          y: h.y,
+          radius: 14,
+          maxRadius: 68,
+          color: '#facc15',
+          alpha: 0.95,
+          duration: 0.5,
+          elapsed: 0
+        });
+      }
+      this.effects.push({
+        type: 'shockwave',
+        x: CONFIG.CANVAS.baseLineX,
+        y: 270,
+        radius: 20,
+        maxRadius: 170,
+        color: '#facc15',
+        alpha: 0.9,
+        duration: 0.55,
+        elapsed: 0
+      });
+      this.showToast(`🛡️ 황금 무적 영약 발동! (${item.duration}초간 모든 아군·성문 피해 0)`);
+    } else if (item.id === 'frenzy') {
+      // 8초간 광폭 화력
+      this.potionBuffs.frenzyTimer = item.duration;
+      for (const h of this.heroes) {
+        this.addFloatingText(h.x, h.y - 28, '🔥 광폭화!', '#fb7185');
+        this.effects.push({
+          type: 'ring',
+          x: h.x,
+          y: h.y,
+          radius: 10,
+          maxRadius: 60,
+          color: '#f43f5e',
+          alpha: 0.9,
+          duration: 0.42,
+          elapsed: 0
+        });
+      }
+      this.showToast(`🔥 광폭 화력 비약 발동! (${item.duration}초간 공격+55% · 공속+45% · 치명+25%)`);
+    } else if (item.id === 'freeze') {
+      // 전장 모든 적 4.5초 빙결 + 8.5초 둔화
+      for (const e of this.enemies) {
+        if (e.hp <= 0) continue;
+        e.stunTimer = Math.max(e.stunTimer, item.duration);
+        e.slowTimer = Math.max(e.slowTimer, item.duration + 4);
+        e.slowRatio = Math.max(e.slowRatio || 0, 0.4);
+        this.addFloatingText(e.x, e.y - 28, '❄️ 빙결!', '#7dd3fc');
+      }
+      this.effects.push({
+        type: 'shockwave',
+        x: 680,
+        y: 260,
+        radius: 30,
+        maxRadius: 560,
+        color: '#38bdf8',
+        alpha: 0.85,
+        duration: 0.65,
+        elapsed: 0
+      });
+      this.showToast(`❄️ 절대 빙결 물약 발동! (전장 모든 적 ${item.duration}초간 빙결)`);
+    } else if (item.id === 'manaSurge') {
+      // 코스트 +25 + 10초간 회복 2배
+      this.cost = Math.min(this.maxCost, this.cost + 25);
+      this.potionBuffs.manaSurgeTimer = item.duration;
+      this.addFloatingText(300, 140, '💧 소환 코스트 +25 & 2배 회복!', '#38bdf8');
+      this.showToast(`💧 마나 폭주 영약 발동! (코스트 +25 & ${item.duration}초간 회복 2배)`);
+    } else if (item.id === 'goldRush') {
+      // 15초간 처치 골드 2배 + 액티브 스킬 쿨타임 50% 단축
+      this.potionBuffs.goldRushTimer = item.duration;
+      for (const k of ['1', '2', '3', '4']) {
+        this.skillCooldowns[k] = Number((this.skillCooldowns[k] * 0.5).toFixed(2));
+      }
+      this.effects.push({
+        type: 'shockwave',
+        x: 560,
+        y: 260,
+        radius: 25,
+        maxRadius: 340,
+        color: '#fbbf24',
+        alpha: 0.85,
+        duration: 0.55,
+        elapsed: 0
+      });
+      this.showToast(`💰 황금 축복 비약 발동! (${item.duration}초간 처치 골드 2배 + 스킬 쿨타임 50% 단축)`);
+    }
+
+    this.updateDynamicUI();
+    return true;
   }
 
   renderMenuTab(tab) {
@@ -3619,7 +4426,8 @@ class DefendersGame {
     for (const hero of this.heroes) {
       const base = this.computeHeroBaseStats(hero.type);
       const isMelee = hero.type === 'knight' || hero.type === 'warrior';
-      const hpMult = 1 + this.synergyMods.globalHpMult + (isMelee ? this.synergyMods.meleeHpMult : 0);
+      const potionHpBonus = this.potionBuffs && this.potionBuffs.hpBoostTimer > 0 ? 0.35 : 0;
+      const hpMult = 1 + this.synergyMods.globalHpMult + (isMelee ? this.synergyMods.meleeHpMult : 0) + potionHpBonus;
       const atkMult = 1 + this.synergyMods.globalAtkMult;
       const healMult = 1 + this.synergyMods.healMult;
 
@@ -3927,8 +4735,9 @@ class DefendersGame {
     // 1. 코스트 회복 (전투 중일 때 회복)
     if (this.phase === 'combat') {
       const baseRegenBonus = (this.levels.base - 1) * CONFIG.BASE.upgradeCostRegenBonus;
+      const manaPotionMult = this.potionBuffs && this.potionBuffs.manaSurgeTimer > 0 ? 2 : 1;
       const regenRate =
-        (CONFIG.ECONOMY.costRegenPerSec + baseRegenBonus) * (1 + this.synergyMods.costRegenMult);
+        (CONFIG.ECONOMY.costRegenPerSec + baseRegenBonus) * (1 + this.synergyMods.costRegenMult) * manaPotionMult;
       this.cost = Math.min(this.maxCost, this.cost + regenRate * dt);
     }
 
@@ -3941,6 +4750,17 @@ class DefendersGame {
     }
     if (this.globalBuffs.clericHasteTimer > 0) {
       this.globalBuffs.clericHasteTimer = Math.max(0, this.globalBuffs.clericHasteTimer - dt);
+    }
+    if (this.potionBuffs) {
+      const hadHpBoost = this.potionBuffs.hpBoostTimer > 0;
+      for (const bKey of ['hpBoostTimer', 'invincibleTimer', 'frenzyTimer', 'manaSurgeTimer', 'goldRushTimer']) {
+        if (this.potionBuffs[bKey] > 0) {
+          this.potionBuffs[bKey] = Math.max(0, this.potionBuffs[bKey] - dt);
+        }
+      }
+      if (hadHpBoost && this.potionBuffs.hpBoostTimer <= 0) {
+        this.refreshAllHeroStats(false);
+      }
     }
 
     // 3. 전투 페이즈 스폰 처리 (2단계부터 다중 라인 동시 돌격 분대 투입)
@@ -3996,10 +4816,12 @@ class DefendersGame {
   }
 
   updateHeroes(dt) {
+    const frenzyActive = Boolean(this.potionBuffs && this.potionBuffs.frenzyTimer > 0);
     const speedMultiplier =
       1 +
       this.synergyMods.globalAtkSpeedMult +
-      (this.globalBuffs.clericHasteTimer > 0 ? CONFIG.SKILLS[3].atkSpeedBonus : 0);
+      (this.globalBuffs.clericHasteTimer > 0 ? CONFIG.SKILLS[3].atkSpeedBonus : 0) +
+      (frenzyActive ? 0.45 : 0);
 
     for (const hero of this.heroes) {
       if (hero.shieldBuffTimer > 0) {
@@ -4058,8 +4880,10 @@ class DefendersGame {
         return a.x - b.x;
       });
 
-      const isCrit = Math.random() < hero.critChance;
-      const dmg = Math.round(hero.atk * (isCrit ? hero.critMultiplier : 1));
+      const effectiveCritChance = Math.min(0.95, hero.critChance + (frenzyActive ? 0.25 : 0));
+      const isCrit = Math.random() < effectiveCritChance;
+      const atkBoostMult = frenzyActive ? 1.55 : 1;
+      const dmg = Math.round(hero.atk * atkBoostMult * (isCrit ? hero.critMultiplier : 1));
       hero.attackAnim = 0.24;
 
       if (hero.type === 'knight' || hero.type === 'warrior') {
@@ -4204,24 +5028,40 @@ class DefendersGame {
         const moveSpeed = enemy.speed * advanceFactor * (enemy.slowTimer > 0 ? 1 - enemy.slowRatio : 1);
         enemy.x -= moveSpeed * dt;
 
-        // 성문 도달 시 기지 피해
+        // 성문 도달 시 기지 피해 (황금 무적 영약 발동 중에는 피해 완전 무효화)
         if (enemy.x <= CONFIG.CANVAS.baseLineX) {
-          this.baseHp = Math.max(0, this.baseHp - enemy.baseDamage);
+          const isInvincible = Boolean(this.potionBuffs && this.potionBuffs.invincibleTimer > 0);
           enemy.hp = 0;
           enemy.breached = true;
-          this.addFloatingText(CONFIG.CANVAS.baseLineX + 10, enemy.y - 18, `🏰 -${enemy.baseDamage}`, '#ef4444');
-          this.sound.playBaseHit();
-          this.effects.push({
-            type: 'ring',
-            x: CONFIG.CANVAS.baseLineX,
-            y: enemy.y,
-            radius: 8,
-            maxRadius: 42,
-            color: '#ef4444',
-            alpha: 0.9,
-            duration: 0.35,
-            elapsed: 0
-          });
+          if (isInvincible) {
+            this.addFloatingText(CONFIG.CANVAS.baseLineX + 12, enemy.y - 18, '🛡️ 성문 무적!', '#fde047');
+            this.effects.push({
+              type: 'ring',
+              x: CONFIG.CANVAS.baseLineX,
+              y: enemy.y,
+              radius: 10,
+              maxRadius: 48,
+              color: '#facc15',
+              alpha: 0.9,
+              duration: 0.35,
+              elapsed: 0
+            });
+          } else {
+            this.baseHp = Math.max(0, this.baseHp - enemy.baseDamage);
+            this.addFloatingText(CONFIG.CANVAS.baseLineX + 10, enemy.y - 18, `🏰 -${enemy.baseDamage}`, '#ef4444');
+            this.sound.playBaseHit();
+            this.effects.push({
+              type: 'ring',
+              x: CONFIG.CANVAS.baseLineX,
+              y: enemy.y,
+              radius: 8,
+              maxRadius: 42,
+              color: '#ef4444',
+              alpha: 0.9,
+              duration: 0.35,
+              elapsed: 0
+            });
+          }
         }
       }
     }
@@ -4381,16 +5221,27 @@ class DefendersGame {
 
     if (enemy.hp <= 0 && !enemy.rewarded) {
       enemy.rewarded = true;
-      this.gold += enemy.goldReward;
-      this.totalGoldEarned += enemy.goldReward;
+      const goldMult = this.potionBuffs && this.potionBuffs.goldRushTimer > 0 ? 2 : 1;
+      const earned = Math.round(enemy.goldReward * goldMult);
+      this.gold += earned;
+      this.totalGoldEarned += earned;
       this.cost = Math.min(this.maxCost, this.cost + enemy.costReward);
       this.totalKills += 1;
-      this.addFloatingText(enemy.x, enemy.y - 26, `+${enemy.goldReward}G`, '#fde047');
+      this.addFloatingText(
+        enemy.x,
+        enemy.y - 26,
+        goldMult > 1 ? `+${earned}G (x2)` : `+${earned}G`,
+        '#fde047'
+      );
     }
   }
 
   damageHero(hero, rawDamage) {
     if (hero.hp <= 0) return;
+    if (this.potionBuffs && this.potionBuffs.invincibleTimer > 0) {
+      this.addFloatingText(hero.x, hero.y - 24, '🛡️ 무적!', '#fde047');
+      return;
+    }
     let dmg = Math.max(1, rawDamage - hero.def);
     if (hero.shieldBuffTimer > 0) {
       dmg = Math.max(1, Math.round(dmg * (1 - CONFIG.SKILLS[0].damageReduction)));
@@ -4679,6 +5530,9 @@ class DefendersGame {
     this.sound.playGameEnd(victory);
     this.dom.upgradeModal.classList.add('hidden');
     this.dom.resumeUpgradeModalBtn.classList.add('hidden');
+    if (this.dom.shopModal) this.dom.shopModal.classList.add('hidden');
+    this.shopOpen = false;
+    this.syncBookmarkButtons();
 
     this.dom.endTitle.textContent = victory ? '🏆 최종 승리!' : '💀 성문 함락...';
     this.dom.endSummary.textContent = victory
@@ -4783,6 +5637,25 @@ class DefendersGame {
       card.addEventListener('click', () => this.activateSkill(skill.key));
       this.dom.skillCardsContainer.appendChild(card);
     }
+
+    // 4. 전장 물약 퀵바 6종
+    if (this.dom.potionQuickBar) {
+      this.dom.potionQuickBar.innerHTML = '';
+      for (const item of SHOP_ITEMS) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'potion-quick-btn';
+        btn.dataset.potionId = item.id;
+        btn.title = `[${item.key}] ${item.name} - ${item.desc}`;
+        btn.innerHTML = `
+          <span class="potion-quick-key">${item.key}</span>
+          <span>${item.icon}</span>
+          <span class="potion-quick-count">0</span>
+        `;
+        btn.addEventListener('click', () => this.usePotion(item.id));
+        this.dom.potionQuickBar.appendChild(btn);
+      }
+    }
   }
 
   updateDynamicUI() {
@@ -4813,6 +5686,48 @@ class DefendersGame {
     // 시너지 배지 활성 표시
     for (const badge of this.dom.synergyList.children) {
       badge.classList.toggle('active', this.activeSynergies.has(badge.dataset.synId));
+    }
+
+    // 물약 퀵바 수량 및 활성 버프 표시
+    if (this.dom.potionQuickBar) {
+      for (const btn of this.dom.potionQuickBar.children) {
+        const pid = btn.dataset.potionId;
+        const item = SHOP_ITEMS.find((it) => it.id === pid);
+        const count = (this.potions && this.potions[pid]) || 0;
+        const countEl = btn.querySelector('.potion-quick-count');
+        if (countEl) countEl.textContent = String(count);
+        btn.disabled = count <= 0 || this.phase === 'ended';
+        btn.classList.toggle('has-stock', count > 0);
+        const activeTimer = item && item.buffKey && this.potionBuffs ? this.potionBuffs[item.buffKey] : 0;
+        btn.classList.toggle('is-active-buff', activeTimer > 0);
+      }
+    }
+
+    // 상단 활성 물약 버프 배너 갱신
+    if (this.dom.activeBuffBanner && this.potionBuffs) {
+      const activePills = [];
+      if (this.potionBuffs.invincibleTimer > 0) {
+        activePills.push(`<span class="buff-pill buff-invincible">🛡️ 무적 ${this.potionBuffs.invincibleTimer.toFixed(1)}s</span>`);
+      }
+      if (this.potionBuffs.hpBoostTimer > 0) {
+        activePills.push(`<span class="buff-pill buff-hp">❤️ 체력+35% ${this.potionBuffs.hpBoostTimer.toFixed(1)}s</span>`);
+      }
+      if (this.potionBuffs.frenzyTimer > 0) {
+        activePills.push(`<span class="buff-pill buff-frenzy">🔥 광폭화 ${this.potionBuffs.frenzyTimer.toFixed(1)}s</span>`);
+      }
+      if (this.potionBuffs.manaSurgeTimer > 0) {
+        activePills.push(`<span class="buff-pill buff-mana">💧 마나2배 ${this.potionBuffs.manaSurgeTimer.toFixed(1)}s</span>`);
+      }
+      if (this.potionBuffs.goldRushTimer > 0) {
+        activePills.push(`<span class="buff-pill buff-gold">💰 골드2배 ${this.potionBuffs.goldRushTimer.toFixed(1)}s</span>`);
+      }
+      if (activePills.length > 0) {
+        this.dom.activeBuffBanner.innerHTML = activePills.join('');
+        this.dom.activeBuffBanner.classList.remove('hidden');
+      } else {
+        this.dom.activeBuffBanner.innerHTML = '';
+        this.dom.activeBuffBanner.classList.add('hidden');
+      }
     }
 
     // 영웅 카드 활성/선택 표시
@@ -5196,6 +6111,34 @@ class DefendersGame {
       ctx.beginPath();
       ctx.arc(hx, hy, hr + 7 * uScale, 0, Math.PI * 2);
       ctx.stroke();
+    }
+
+    if (this.potionBuffs && this.potionBuffs.invincibleTimer > 0) {
+      ctx.save();
+      ctx.strokeStyle = '#facc15';
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.16)';
+      ctx.lineWidth = Math.max(2.2, 3.4 * uScale);
+      ctx.beginPath();
+      ctx.arc(hx, hy, hr + 9 * uScale, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    } else if (this.potionBuffs && this.potionBuffs.frenzyTimer > 0) {
+      ctx.save();
+      ctx.strokeStyle = '#fb7185';
+      ctx.lineWidth = Math.max(1.8, 2.6 * uScale);
+      ctx.beginPath();
+      ctx.arc(hx, hy, hr + 6 * uScale, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    } else if (this.potionBuffs && this.potionBuffs.hpBoostTimer > 0) {
+      ctx.save();
+      ctx.strokeStyle = '#4ade80';
+      ctx.lineWidth = Math.max(1.6, 2.2 * uScale);
+      ctx.beginPath();
+      ctx.arc(hx, hy, hr + 5 * uScale, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     }
 
     if (this.globalBuffs.clericHasteTimer > 0) {
