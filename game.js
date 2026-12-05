@@ -1,0 +1,2097 @@
+'use strict';
+
+/**
+ * ============================================================================
+ * CONFIG: 모든 게임 밸런스, 직업, 스킬, 시너지, 업그레이드, 웨이브 설정 분리
+ * ============================================================================
+ */
+const CONFIG = {
+  CANVAS: {
+    width: 1280,
+    height: 480,
+    lanes: 3,
+    cols: 6,
+    gridStartX: 175,
+    colWidth: 106,
+    laneTopY: 108,
+    laneHeight: 112,
+    baseLineX: 145,
+    spawnX: 1215
+  },
+
+  ECONOMY: {
+    initialCost: 28,
+    maxCost: 50,
+    costRegenPerSec: 2.2,
+    initialGold: 90,
+    maxPartyUnits: 10,
+    retreatRefundRatio: 0.5,
+    waveClearHealRatio: 0.5
+  },
+
+  BASE: {
+    initialMaxHp: 500,
+    upgradeHpBonus: 150,
+    upgradeHealAmount: 220,
+    upgradeCostRegenBonus: 0.22
+  },
+
+  HEROES: {
+    knight: {
+      id: 'knight',
+      name: '기사',
+      role: '저지·탱커',
+      emoji: '🛡️',
+      color: '#3b82f6',
+      cost: 12,
+      maxHp: 480,
+      atk: 26,
+      def: 12,
+      heal: 0,
+      attackInterval: 1.15,
+      range: 82,
+      blockCount: 3,
+      cleaveTargets: 1,
+      critChance: 0.05,
+      critMultiplier: 1.5,
+      preferredCols: [4, 5, 3, 2, 1, 0]
+    },
+    warrior: {
+      id: 'warrior',
+      name: '전사',
+      role: '근접·광역딜',
+      emoji: '⚔️',
+      color: '#ef4444',
+      cost: 14,
+      maxHp: 320,
+      atk: 54,
+      def: 6,
+      heal: 0,
+      attackInterval: 0.95,
+      range: 148,
+      blockCount: 2,
+      cleaveTargets: 2,
+      critChance: 0.15,
+      critMultiplier: 1.6,
+      preferredCols: [3, 4, 5, 2, 1, 0]
+    },
+    archer: {
+      id: 'archer',
+      name: '궁수',
+      role: '원거리·치명',
+      emoji: '🏹',
+      color: '#22c55e',
+      cost: 13,
+      maxHp: 185,
+      atk: 42,
+      def: 2,
+      heal: 0,
+      attackInterval: 0.75,
+      range: 370,
+      blockCount: 1,
+      cleaveTargets: 1,
+      critChance: 0.28,
+      critMultiplier: 1.7,
+      preferredCols: [1, 2, 0, 3, 4, 5]
+    },
+    cleric: {
+      id: 'cleric',
+      name: '성직자',
+      role: '회복·지원',
+      emoji: '✨',
+      color: '#eab308',
+      cost: 12,
+      maxHp: 220,
+      atk: 24,
+      def: 4,
+      heal: 48,
+      attackInterval: 1.2,
+      range: 290,
+      blockCount: 1,
+      cleaveTargets: 1,
+      critChance: 0.05,
+      critMultiplier: 1.4,
+      preferredCols: [0, 1, 2, 3, 4, 5]
+    }
+  },
+
+  SKILLS: [
+    {
+      key: '1',
+      heroId: 'knight',
+      name: '절대 방벽',
+      icon: '🛡️',
+      cooldown: 14,
+      duration: 6,
+      damageReduction: 0.55,
+      bonusBlock: 2,
+      instantHealRatio: 0.28,
+      desc: '기사 체력 회복 + 6초간 피해감소·저지+2'
+    },
+    {
+      key: '2',
+      heroId: 'warrior',
+      name: '대지 분쇄',
+      icon: '💥',
+      cooldown: 12,
+      radius: 215,
+      damageMultiplier: 3.1,
+      stunDuration: 1.8,
+      desc: '전사 주변 광역 참격 + 1.8초 기절'
+    },
+    {
+      key: '3',
+      heroId: 'archer',
+      name: '화살 폭우',
+      icon: '🌧️',
+      cooldown: 13,
+      rangeBonus: 130,
+      damageMultiplier: 2.6,
+      slowDuration: 3.5,
+      slowRatio: 0.45,
+      maxTargetsPerArcher: 6,
+      desc: '사거리 확장 일제 사격 + 적 둔화'
+    },
+    {
+      key: '4',
+      heroId: 'cleric',
+      name: '천상의 축복',
+      icon: '🌟',
+      cooldown: 16,
+      healMultiplier: 3.3,
+      baseRepair: 65,
+      buffDuration: 5,
+      atkSpeedBonus: 0.25,
+      desc: '전체 영웅 대회복 + 성문 수리 + 공속업'
+    }
+  ],
+
+  SYNERGIES: [
+    {
+      id: 'vanguard',
+      name: '🛡️⚔️ 선봉 결속',
+      required: ['knight', 'warrior'],
+      bonuses: { meleeHpMult: 0.2, meleeDefAdd: 5 },
+      desc: '기사+전사: 근접 영웅 최대체력 +20%, 방어력 +5'
+    },
+    {
+      id: 'strike',
+      name: '⚔️🏹 화력 집중',
+      required: ['warrior', 'archer'],
+      bonuses: { globalAtkMult: 0.18 },
+      desc: '전사+궁수: 모든 아군 공격력 +18%'
+    },
+    {
+      id: 'templar',
+      name: '🛡️✨ 성전사단',
+      required: ['knight', 'cleric'],
+      bonuses: { healMult: 0.25, knightBlockAdd: 1 },
+      desc: '기사+성직자: 치유량 +25%, 기사 저지 수 +1'
+    },
+    {
+      id: 'windgrace',
+      name: '🏹✨ 빛의 인도',
+      required: ['archer', 'cleric'],
+      bonuses: { globalAtkSpeedMult: 0.15, cooldownHaste: 0.15 },
+      desc: '궁수+성직자: 공격속도 +15%, 스킬 쿨타임 가속 +15%'
+    },
+    {
+      id: 'grandparty',
+      name: '👑 완전체 파티',
+      required: ['knight', 'warrior', 'archer', 'cleric'],
+      bonuses: { globalAtkMult: 0.15, globalHpMult: 0.15, costRegenMult: 0.25 },
+      desc: '4직업 모두 배치: 공/체 +15%, 코스트 회복 +25%'
+    }
+  ],
+
+  UPGRADES: {
+    maxLevel: 6,
+    heroBaseCost: 75,
+    heroCostStep: 45,
+    hpGrowthPerLv: 0.18,
+    atkGrowthPerLv: 0.18,
+    healGrowthPerLv: 0.2,
+    defGrowthPerLv: 2,
+    baseUpgradeCost: 80,
+    baseCostStep: 50
+  },
+
+  ENEMIES: {
+    goblin: {
+      id: 'goblin',
+      name: '고블린 척후병',
+      emoji: '👺',
+      color: '#4ade80',
+      radius: 17,
+      maxHp: 115,
+      atk: 18,
+      def: 1,
+      speed: 62,
+      range: 28,
+      attackInterval: 1.0,
+      blockWeight: 1,
+      baseDamage: 25,
+      goldReward: 12,
+      costReward: 1.2
+    },
+    orc: {
+      id: 'orc',
+      name: '오크 전사',
+      emoji: '👹',
+      color: '#f97316',
+      radius: 21,
+      maxHp: 250,
+      atk: 30,
+      def: 5,
+      speed: 44,
+      range: 32,
+      attackInterval: 1.25,
+      blockWeight: 1,
+      baseDamage: 40,
+      goldReward: 18,
+      costReward: 1.6
+    },
+    skeleton: {
+      id: 'skeleton',
+      name: '해골 저격수',
+      emoji: '💀',
+      color: '#cbd5e1',
+      radius: 18,
+      maxHp: 155,
+      atk: 26,
+      def: 2,
+      speed: 46,
+      range: 215,
+      attackInterval: 1.35,
+      blockWeight: 1,
+      baseDamage: 30,
+      goldReward: 16,
+      costReward: 1.5
+    },
+    golem: {
+      id: 'golem',
+      name: '암흑 골렘',
+      emoji: '🗿',
+      color: '#a855f7',
+      radius: 26,
+      maxHp: 640,
+      atk: 46,
+      def: 12,
+      speed: 28,
+      range: 36,
+      attackInterval: 1.65,
+      blockWeight: 2,
+      baseDamage: 75,
+      goldReward: 34,
+      costReward: 2.8
+    },
+    boss: {
+      id: 'boss',
+      name: '마왕 발록',
+      emoji: '🐉',
+      color: '#dc2626',
+      radius: 34,
+      maxHp: 2600,
+      atk: 74,
+      def: 16,
+      speed: 24,
+      range: 48,
+      attackInterval: 1.5,
+      shockwaveInterval: 7.5,
+      shockwaveRadius: 190,
+      shockwaveDamage: 52,
+      blockWeight: 3,
+      baseDamage: 250,
+      goldReward: 150,
+      costReward: 6.0
+    }
+  },
+
+  WAVES: [
+    {
+      wave: 1,
+      title: '선발 정찰대 침공',
+      spawnInterval: 1.85,
+      clearGold: 110,
+      enemies: [
+        'goblin', 'goblin', 'goblin', 'orc', 'goblin',
+        'orc', 'goblin', 'goblin', 'orc', 'goblin'
+      ]
+    },
+    {
+      wave: 2,
+      title: '원거리 해골 부대 합류',
+      spawnInterval: 1.6,
+      clearGold: 145,
+      enemies: [
+        'goblin', 'orc', 'skeleton', 'goblin', 'orc',
+        'skeleton', 'goblin', 'orc', 'skeleton', 'orc',
+        'goblin', 'skeleton', 'orc', 'orc'
+      ]
+    },
+    {
+      wave: 3,
+      title: '중장갑 골렘 돌파군',
+      spawnInterval: 1.5,
+      clearGold: 185,
+      enemies: [
+        'orc', 'skeleton', 'goblin', 'golem', 'skeleton',
+        'orc', 'goblin', 'orc', 'skeleton', 'golem',
+        'orc', 'skeleton', 'goblin', 'orc', 'golem', 'skeleton'
+      ]
+    },
+    {
+      wave: 4,
+      title: '마왕군 총력 공세',
+      spawnInterval: 1.3,
+      clearGold: 235,
+      enemies: [
+        'orc', 'skeleton', 'golem', 'goblin', 'skeleton',
+        'orc', 'golem', 'skeleton', 'orc', 'goblin',
+        'golem', 'skeleton', 'orc', 'orc', 'golem',
+        'skeleton', 'orc', 'golem', 'skeleton', 'orc'
+      ]
+    },
+    {
+      wave: 5,
+      title: '최종 결전 - 마왕 발록 강림',
+      spawnInterval: 1.25,
+      clearGold: 350,
+      enemies: [
+        'orc', 'skeleton', 'golem', 'orc', 'skeleton',
+        'golem', 'goblin', 'skeleton', 'boss', 'skeleton',
+        'orc', 'golem', 'skeleton', 'orc', 'golem',
+        'skeleton', 'orc', 'skeleton'
+      ]
+    }
+  ]
+};
+
+/**
+ * ============================================================================
+ * 게임 상태 및 유틸리티
+ * ============================================================================
+ */
+const HERO_ORDER = ['knight', 'warrior', 'archer', 'cleric'];
+
+function clamp(val, min, max) {
+  return Math.max(min, Math.min(max, val));
+}
+
+function getDistance(ax, ay, bx, by) {
+  return Math.hypot(bx - ax, by - ay);
+}
+
+function getTileCenter(lane, col) {
+  const x = CONFIG.CANVAS.gridStartX + col * CONFIG.CANVAS.colWidth + CONFIG.CANVAS.colWidth * 0.5;
+  const y = CONFIG.CANVAS.laneTopY + lane * CONFIG.CANVAS.laneHeight + CONFIG.CANVAS.laneHeight * 0.5;
+  return { x, y };
+}
+
+class DefendersGame {
+  constructor() {
+    this.canvas = document.getElementById('gameCanvas');
+    this.ctx = this.canvas.getContext('2d');
+
+    this.dom = {
+      appContainer: document.getElementById('appContainer'),
+      waveText: document.getElementById('waveText'),
+      waveSubText: document.getElementById('waveSubText'),
+      baseHpBar: document.getElementById('baseHpBar'),
+      baseHpText: document.getElementById('baseHpText'),
+      costBar: document.getElementById('costBar'),
+      costText: document.getElementById('costText'),
+      goldText: document.getElementById('goldText'),
+      unitCountText: document.getElementById('unitCountText'),
+      synergyList: document.getElementById('synergyList'),
+      speedBtn: document.getElementById('speedBtn'),
+      pauseBtn: document.getElementById('pauseBtn'),
+      retreatModeBtn: document.getElementById('retreatModeBtn'),
+      heroCardsContainer: document.getElementById('heroCardsContainer'),
+      skillCardsContainer: document.getElementById('skillCardsContainer'),
+      battleToast: document.getElementById('battleToast'),
+      resumeUpgradeModalBtn: document.getElementById('resumeUpgradeModalBtn'),
+      upgradeModal: document.getElementById('upgradeModal'),
+      upgradeModalTitle: document.getElementById('upgradeModalTitle'),
+      upgradeModalReward: document.getElementById('upgradeModalReward'),
+      modalGoldText: document.getElementById('modalGoldText'),
+      upgradeList: document.getElementById('upgradeList'),
+      inspectFieldBtn: document.getElementById('inspectFieldBtn'),
+      nextWaveBtn: document.getElementById('nextWaveBtn'),
+      gameEndModal: document.getElementById('gameEndModal'),
+      endTitle: document.getElementById('endTitle'),
+      endSummary: document.getElementById('endSummary'),
+      endStats: document.getElementById('endStats'),
+      restartBtn: document.getElementById('restartBtn')
+    };
+
+    this.toastTimer = null;
+    this.lastTimestamp = performance.now();
+    this.hoverTile = null;
+
+    this.resetState();
+    this.bindEvents();
+    this.handleViewportScale();
+    this.showToast('전장 타일을 클릭하여 파티 영웅을 배치하세요! (단축키 1~4: 스킬)');
+
+    requestAnimationFrame((ts) => this.gameLoop(ts));
+  }
+
+  resetState() {
+    this.waveIndex = 0;
+    this.phase = 'combat'; // 'combat' | 'intermission' | 'ended'
+    this.paused = false;
+    this.gameSpeed = 1;
+
+    this.cost = CONFIG.ECONOMY.initialCost;
+    this.maxCost = CONFIG.ECONOMY.maxCost;
+    this.gold = CONFIG.ECONOMY.initialGold;
+
+    this.levels = {
+      knight: 1,
+      warrior: 1,
+      archer: 1,
+      cleric: 1,
+      base: 1
+    };
+
+    this.baseMaxHp = CONFIG.BASE.initialMaxHp;
+    this.baseHp = this.baseMaxHp;
+
+    this.selectedHeroId = 'knight';
+    this.retreatMode = false;
+
+    this.heroes = [];
+    this.enemies = [];
+    this.projectiles = [];
+    this.effects = [];
+    this.floatingTexts = [];
+
+    this.skillCooldowns = { '1': 0, '2': 0, '3': 0, '4': 0 };
+    this.globalBuffs = {
+      clericHasteTimer: 0
+    };
+
+    this.activeSynergies = new Set();
+    this.synergyMods = this.computeSynergyMods();
+
+    this.totalKills = 0;
+    this.totalGoldEarned = CONFIG.ECONOMY.initialGold;
+    this.nextEntityId = 1;
+
+    this.dom.upgradeModal.classList.add('hidden');
+    this.dom.gameEndModal.classList.add('hidden');
+    this.dom.resumeUpgradeModalBtn.classList.add('hidden');
+
+    this.startWave(0);
+    this.renderStaticUI();
+    this.updateDynamicUI();
+  }
+
+  bindEvents() {
+    window.addEventListener('resize', () => this.handleViewportScale());
+
+    this.dom.speedBtn.addEventListener('click', () => {
+      this.gameSpeed = this.gameSpeed === 1 ? 2 : 1;
+      this.dom.speedBtn.textContent = `⏩ ${this.gameSpeed}x`;
+      this.dom.speedBtn.classList.toggle('active-toggle', this.gameSpeed === 2);
+    });
+
+    this.dom.pauseBtn.addEventListener('click', () => this.togglePause());
+
+    this.dom.retreatModeBtn.addEventListener('click', () => {
+      this.retreatMode = !this.retreatMode;
+      if (this.retreatMode) {
+        this.selectedHeroId = null;
+        this.showToast('퇴각할 아군 영웅을 클릭하면 코스트 50%를 돌려받습니다.');
+      }
+      this.updateDynamicUI();
+    });
+
+    this.dom.inspectFieldBtn.addEventListener('click', () => {
+      this.dom.upgradeModal.classList.add('hidden');
+      this.dom.resumeUpgradeModalBtn.classList.remove('hidden');
+      this.showToast('전장 정비 중입니다. 우측 하단 버튼으로 다음 웨이브를 시작하세요.');
+    });
+
+    this.dom.resumeUpgradeModalBtn.addEventListener('click', () => {
+      this.openUpgradeModal(false);
+    });
+
+    this.dom.nextWaveBtn.addEventListener('click', () => {
+      if (this.phase !== 'intermission') return;
+      this.dom.upgradeModal.classList.add('hidden');
+      this.dom.resumeUpgradeModalBtn.classList.add('hidden');
+      this.startWave(this.waveIndex + 1);
+    });
+
+    this.dom.restartBtn.addEventListener('click', () => {
+      this.resetState();
+    });
+
+    this.canvas.addEventListener('mousemove', (e) => {
+      const pos = this.getCanvasPos(e);
+      this.hoverTile = this.getTileFromPos(pos.x, pos.y);
+    });
+
+    this.canvas.addEventListener('mouseleave', () => {
+      this.hoverTile = null;
+    });
+
+    this.canvas.addEventListener('click', (e) => {
+      if (this.phase === 'ended') return;
+      const pos = this.getCanvasPos(e);
+      const tile = this.getTileFromPos(pos.x, pos.y);
+      if (!tile) return;
+
+      if (this.retreatMode) {
+        this.retreatHeroAt(tile.lane, tile.col);
+        return;
+      }
+
+      if (this.selectedHeroId) {
+        this.deployHero(this.selectedHeroId, tile.lane, tile.col);
+      } else {
+        const existing = this.getHeroAt(tile.lane, tile.col);
+        if (existing) {
+          this.showToast(`${existing.name} (Lv.${this.levels[existing.type]}) - 우클릭 시 퇴각`);
+        }
+      }
+    });
+
+    this.canvas.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      if (this.phase === 'ended') return;
+      const pos = this.getCanvasPos(e);
+      const tile = this.getTileFromPos(pos.x, pos.y);
+      if (tile) {
+        this.retreatHeroAt(tile.lane, tile.col);
+      }
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (this.phase === 'ended') return;
+
+      if (['1', '2', '3', '4'].includes(e.key)) {
+        e.preventDefault();
+        this.activateSkill(e.key);
+      } else if (e.code === 'Space') {
+        if (this.dom.upgradeModal.classList.contains('hidden')) {
+          e.preventDefault();
+          this.togglePause();
+        }
+      } else if (e.key === 'Escape') {
+        this.retreatMode = false;
+        this.selectedHeroId = null;
+        this.updateDynamicUI();
+      }
+    });
+  }
+
+  handleViewportScale() {
+    const scaleX = window.innerWidth / 1280;
+    const scaleY = window.innerHeight / 720;
+    const scale = Math.min(1, scaleX, scaleY);
+    this.dom.appContainer.style.transform = scale < 1 ? `scale(${scale})` : 'none';
+  }
+
+  getCanvasPos(e) {
+    const rect = this.canvas.getBoundingClientRect();
+    const x = (e.clientX - rect.left) * (this.canvas.width / rect.width);
+    const y = (e.clientY - rect.top) * (this.canvas.height / rect.height);
+    return { x, y };
+  }
+
+  getTileFromPos(x, y) {
+    const col = Math.floor((x - CONFIG.CANVAS.gridStartX) / CONFIG.CANVAS.colWidth);
+    const lane = Math.floor((y - CONFIG.CANVAS.laneTopY) / CONFIG.CANVAS.laneHeight);
+    if (col >= 0 && col < CONFIG.CANVAS.cols && lane >= 0 && lane < CONFIG.CANVAS.lanes) {
+      return { lane, col };
+    }
+    return null;
+  }
+
+  togglePause() {
+    this.paused = !this.paused;
+    this.dom.pauseBtn.textContent = this.paused ? '▶ 계속' : '⏸ 정지';
+    this.dom.pauseBtn.classList.toggle('active-toggle', this.paused);
+  }
+
+  showToast(msg) {
+    this.dom.battleToast.textContent = msg;
+    this.dom.battleToast.classList.remove('hidden');
+    if (this.toastTimer) clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => {
+      this.dom.battleToast.classList.add('hidden');
+    }, 2400);
+  }
+
+  /**
+   * ============================================================================
+   * 웨이브 및 스폰 관리
+   * ============================================================================
+   */
+  startWave(index) {
+    this.waveIndex = index;
+    this.phase = 'combat';
+    const waveCfg = CONFIG.WAVES[this.waveIndex];
+
+    this.spawnQueue = [...waveCfg.enemies];
+    this.spawnTimer = 0.8;
+    this.currentSpawnInterval = waveCfg.spawnInterval;
+
+    this.showToast(`⚔️ WAVE ${waveCfg.wave}: ${waveCfg.title}`);
+    this.updateDynamicUI();
+  }
+
+  spawnNextEnemy() {
+    if (this.spawnQueue.length === 0) return;
+    const enemyType = this.spawnQueue.shift();
+    const cfg = CONFIG.ENEMIES[enemyType];
+
+    // 보스는 중앙 라인(1) 우선 출현, 일반 몬스터는 균형 랜덤 라인 출현
+    const lane = enemyType === 'boss' ? 1 : Math.floor(Math.random() * CONFIG.CANVAS.lanes);
+    const laneCenterY =
+      CONFIG.CANVAS.laneTopY + lane * CONFIG.CANVAS.laneHeight + CONFIG.CANVAS.laneHeight * 0.5;
+    const jitterY = enemyType === 'boss' ? 0 : (Math.random() - 0.5) * 18;
+
+    const waveScale = 1 + this.waveIndex * 0.08;
+    const maxHp = Math.round(cfg.maxHp * waveScale);
+
+    this.enemies.push({
+      uid: this.nextEntityId++,
+      type: enemyType,
+      name: cfg.name,
+      emoji: cfg.emoji,
+      color: cfg.color,
+      radius: cfg.radius,
+      lane,
+      x: CONFIG.CANVAS.spawnX,
+      y: laneCenterY + jitterY,
+      maxHp,
+      hp: maxHp,
+      atk: Math.round(cfg.atk * (1 + this.waveIndex * 0.06)),
+      def: cfg.def,
+      speed: cfg.speed,
+      range: cfg.range,
+      attackInterval: cfg.attackInterval,
+      attackCooldown: 0.3,
+      blockWeight: cfg.blockWeight,
+      baseDamage: cfg.baseDamage,
+      goldReward: cfg.goldReward,
+      costReward: cfg.costReward,
+      blockedById: null,
+      stunTimer: 0,
+      slowTimer: 0,
+      slowRatio: 0,
+      shockwaveTimer: cfg.shockwaveInterval || 0
+    });
+  }
+
+  /**
+   * ============================================================================
+   * 영웅 소환 / 배치 / 시너지 / 업그레이드 계산
+   * ============================================================================
+   */
+  getHeroAt(lane, col) {
+    return this.heroes.find((h) => h.lane === lane && h.col === col);
+  }
+
+  computeHeroBaseStats(heroType) {
+    const cfg = CONFIG.HEROES[heroType];
+    const lv = this.levels[heroType] - 1;
+    const hpFactor = 1 + lv * CONFIG.UPGRADES.hpGrowthPerLv;
+    const atkFactor = 1 + lv * CONFIG.UPGRADES.atkGrowthPerLv;
+    const healFactor = 1 + lv * CONFIG.UPGRADES.healGrowthPerLv;
+
+    return {
+      maxHp: Math.round(cfg.maxHp * hpFactor),
+      atk: Math.round(cfg.atk * atkFactor),
+      def: cfg.def + lv * CONFIG.UPGRADES.defGrowthPerLv,
+      heal: Math.round(cfg.heal * healFactor),
+      range: cfg.range + (heroType === 'archer' ? lv * 8 : 0),
+      attackInterval: cfg.attackInterval,
+      blockCount: cfg.blockCount
+    };
+  }
+
+  computeSynergyMods() {
+    const presentClasses = new Set(this.heroes.map((h) => h.type));
+    const activeIds = new Set();
+    const mods = {
+      meleeHpMult: 0,
+      meleeDefAdd: 0,
+      globalAtkMult: 0,
+      globalHpMult: 0,
+      healMult: 0,
+      knightBlockAdd: 0,
+      globalAtkSpeedMult: 0,
+      cooldownHaste: 0,
+      costRegenMult: 0
+    };
+
+    for (const syn of CONFIG.SYNERGIES) {
+      const fulfilled = syn.required.every((cls) => presentClasses.has(cls));
+      if (fulfilled) {
+        activeIds.add(syn.id);
+        for (const [k, v] of Object.entries(syn.bonuses)) {
+          mods[k] = (mods[k] || 0) + v;
+        }
+      }
+    }
+
+    this.activeSynergies = activeIds;
+    return mods;
+  }
+
+  refreshAllHeroStats(healDelta = true) {
+    this.synergyMods = this.computeSynergyMods();
+
+    for (const hero of this.heroes) {
+      const base = this.computeHeroBaseStats(hero.type);
+      const isMelee = hero.type === 'knight' || hero.type === 'warrior';
+      const hpMult = 1 + this.synergyMods.globalHpMult + (isMelee ? this.synergyMods.meleeHpMult : 0);
+      const atkMult = 1 + this.synergyMods.globalAtkMult;
+      const healMult = 1 + this.synergyMods.healMult;
+
+      const prevMax = hero.maxHp;
+      hero.maxHp = Math.round(base.maxHp * hpMult);
+      if (healDelta && hero.maxHp > prevMax) {
+        hero.hp = Math.min(hero.maxHp, hero.hp + (hero.maxHp - prevMax));
+      } else {
+        hero.hp = Math.min(hero.maxHp, hero.hp);
+      }
+
+      hero.atk = Math.round(base.atk * atkMult);
+      hero.def = base.def + (isMelee ? this.synergyMods.meleeDefAdd : 0);
+      hero.heal = Math.round(base.heal * healMult);
+      hero.range = base.range;
+      hero.baseAttackInterval = base.attackInterval;
+      hero.baseBlockCount =
+        base.blockCount + (hero.type === 'knight' ? this.synergyMods.knightBlockAdd : 0);
+    }
+  }
+
+  deployHero(heroType, lane, col) {
+    const cfg = CONFIG.HEROES[heroType];
+    if (!cfg) return false;
+
+    if (this.getHeroAt(lane, col)) {
+      this.showToast('이미 영웅이 배치된 타일입니다!');
+      return false;
+    }
+
+    if (this.heroes.length >= CONFIG.ECONOMY.maxPartyUnits) {
+      this.showToast(`최대 배치 인원(${CONFIG.ECONOMY.maxPartyUnits}명)에 도달했습니다!`);
+      return false;
+    }
+
+    if (this.cost < cfg.cost) {
+      this.showToast(`소환 코스트가 부족합니다! (필요: ${cfg.cost})`);
+      return false;
+    }
+
+    this.cost -= cfg.cost;
+    const center = getTileCenter(lane, col);
+    const base = this.computeHeroBaseStats(heroType);
+
+    const hero = {
+      uid: this.nextEntityId++,
+      type: heroType,
+      name: cfg.name,
+      emoji: cfg.emoji,
+      color: cfg.color,
+      lane,
+      col,
+      x: center.x,
+      y: center.y,
+      maxHp: base.maxHp,
+      hp: base.maxHp,
+      atk: base.atk,
+      def: base.def,
+      heal: base.heal,
+      range: base.range,
+      baseAttackInterval: base.attackInterval,
+      attackCooldown: 0.15,
+      baseBlockCount: base.blockCount,
+      cleaveTargets: cfg.cleaveTargets,
+      critChance: cfg.critChance,
+      critMultiplier: cfg.critMultiplier,
+      shieldBuffTimer: 0
+    };
+
+    this.heroes.push(hero);
+    this.refreshAllHeroStats(true);
+    this.effects.push({
+      type: 'ring',
+      x: hero.x,
+      y: hero.y,
+      radius: 12,
+      maxRadius: 46,
+      color: cfg.color,
+      alpha: 0.9,
+      duration: 0.4,
+      elapsed: 0
+    });
+    this.addFloatingText(hero.x, hero.y - 26, `${cfg.emoji} ${cfg.name} 참전!`, '#fde047');
+    this.updateDynamicUI();
+    return true;
+  }
+
+  autoDeployHero(heroType) {
+    const cfg = CONFIG.HEROES[heroType];
+    if (!cfg) return;
+
+    // 적들이 더 많이 몰려오거나 비어있는 라인을 우선 탐색
+    const laneOrder = [1, 0, 2].sort((a, b) => {
+      const countA = this.heroes.filter((h) => h.lane === a && h.type === heroType).length;
+      const countB = this.heroes.filter((h) => h.lane === b && h.type === heroType).length;
+      return countA - countB;
+    });
+
+    for (const col of cfg.preferredCols) {
+      for (const lane of laneOrder) {
+        if (!this.getHeroAt(lane, col)) {
+          this.deployHero(heroType, lane, col);
+          return;
+        }
+      }
+    }
+    this.showToast('배치 가능한 빈 타일이 없습니다!');
+  }
+
+  retreatHeroAt(lane, col) {
+    const idx = this.heroes.findIndex((h) => h.lane === lane && h.col === col);
+    if (idx === -1) return;
+
+    const hero = this.heroes[idx];
+    const refund = Math.floor(CONFIG.HEROES[hero.type].cost * CONFIG.ECONOMY.retreatRefundRatio);
+    this.cost = Math.min(this.maxCost, this.cost + refund);
+
+    this.releaseBlockedEnemies(hero.uid);
+    this.heroes.splice(idx, 1);
+    this.retreatMode = false;
+    this.refreshAllHeroStats(false);
+
+    this.addFloatingText(hero.x, hero.y - 20, `퇴각 +${refund}💧`, '#93c5fd');
+    this.updateDynamicUI();
+  }
+
+  releaseBlockedEnemies(heroUid) {
+    for (const enemy of this.enemies) {
+      if (enemy.blockedById === heroUid) {
+        enemy.blockedById = null;
+      }
+    }
+  }
+
+  getHeroBlockCapacity(hero) {
+    const bonus = hero.shieldBuffTimer > 0 ? CONFIG.SKILLS[0].bonusBlock : 0;
+    return hero.baseBlockCount + bonus;
+  }
+
+  getHeroCurrentBlockLoad(heroUid) {
+    let sum = 0;
+    for (const e of this.enemies) {
+      if (e.hp > 0 && e.blockedById === heroUid) {
+        sum += e.blockWeight;
+      }
+    }
+    return sum;
+  }
+
+  /**
+   * ============================================================================
+   * 액티브 스킬 (단축키 1 ~ 4)
+   * ============================================================================
+   */
+  activateSkill(key) {
+    const skill = CONFIG.SKILLS.find((s) => s.key === key);
+    if (!skill) return;
+
+    if (this.skillCooldowns[key] > 0) {
+      this.showToast(`${skill.name} 쿨타임 중입니다! (${this.skillCooldowns[key].toFixed(1)}초)`);
+      return;
+    }
+
+    const casters = this.heroes.filter((h) => h.type === skill.heroId);
+    if (casters.length === 0) {
+      const heroName = CONFIG.HEROES[skill.heroId].name;
+      this.showToast(`전장에 배치된 [${heroName}] 영웅이 있어야 사용 가능합니다!`);
+      return;
+    }
+
+    this.skillCooldowns[key] = skill.cooldown;
+
+    if (key === '1') {
+      // 기사: 절대 방벽
+      for (const k of casters) {
+        const healAmt = Math.round(k.maxHp * skill.instantHealRatio);
+        k.hp = Math.min(k.maxHp, k.hp + healAmt);
+        k.shieldBuffTimer = skill.duration;
+        this.effects.push({
+          type: 'ring',
+          x: k.x,
+          y: k.y,
+          radius: 16,
+          maxRadius: 72,
+          color: '#60a5fa',
+          alpha: 0.95,
+          duration: 0.55,
+          elapsed: 0
+        });
+        this.addFloatingText(k.x, k.y - 28, `🛡️방벽 +${healAmt}`, '#60a5fa');
+      }
+      this.showToast('🛡️ [절대 방벽] 발동! 기사 피해감소 및 저지력 상승!');
+    } else if (key === '2') {
+      // 전사: 대지 분쇄
+      let hitCount = 0;
+      for (const w of casters) {
+        this.effects.push({
+          type: 'shockwave',
+          x: w.x + 25,
+          y: w.y,
+          radius: 15,
+          maxRadius: skill.radius,
+          color: '#f87171',
+          alpha: 0.9,
+          duration: 0.45,
+          elapsed: 0
+        });
+        const rawDmg = Math.round(w.atk * skill.damageMultiplier);
+        for (const e of this.enemies) {
+          if (e.hp <= 0) continue;
+          if (getDistance(w.x, w.y, e.x, e.y) <= skill.radius) {
+            this.damageEnemy(e, rawDmg, true);
+            e.stunTimer = Math.max(e.stunTimer, skill.stunDuration);
+            hitCount++;
+          }
+        }
+      }
+      this.showToast(`💥 [대지 분쇄] 발동! 광역 참격 및 기절! (${hitCount}회 타격)`);
+    } else if (key === '3') {
+      // 궁수: 화살 폭우
+      for (const a of casters) {
+        const maxRange = a.range + skill.rangeBonus;
+        const targets = this.enemies
+          .filter((e) => e.hp > 0 && getDistance(a.x, a.y, e.x, e.y) <= maxRange)
+          .sort((x, y) => x.x - y.x)
+          .slice(0, skill.maxTargetsPerArcher);
+
+        for (const t of targets) {
+          const dmg = Math.round(a.atk * skill.damageMultiplier);
+          this.effects.push({
+            type: 'arrowRain',
+            x: t.x,
+            y: t.y,
+            color: '#4ade80',
+            duration: 0.45,
+            elapsed: 0
+          });
+          this.damageEnemy(t, dmg, true);
+          t.slowTimer = Math.max(t.slowTimer, skill.slowDuration);
+          t.slowRatio = skill.slowRatio;
+        }
+      }
+      this.showToast('🌧️ [화살 폭우] 발동! 전방 적 일제 관통 사격 및 둔화!');
+    } else if (key === '4') {
+      // 성직자: 천상의 축복
+      const totalHealPower = casters.reduce((acc, c) => acc + Math.round(c.heal * skill.healMultiplier), 0);
+      for (const h of this.heroes) {
+        h.hp = Math.min(h.maxHp, h.hp + totalHealPower);
+        this.effects.push({
+          type: 'ring',
+          x: h.x,
+          y: h.y,
+          radius: 10,
+          maxRadius: 48,
+          color: '#fde047',
+          alpha: 0.9,
+          duration: 0.5,
+          elapsed: 0
+        });
+        this.addFloatingText(h.x, h.y - 26, `+${totalHealPower}✨`, '#4ade80');
+      }
+      this.baseHp = Math.min(this.baseMaxHp, this.baseHp + skill.baseRepair);
+      this.globalBuffs.clericHasteTimer = skill.buffDuration;
+      this.showToast(`🌟 [천상의 축복] 발동! 전군 치유 및 성문 +${skill.baseRepair} 수리!`);
+    }
+
+    this.updateDynamicUI();
+  }
+
+  /**
+   * ============================================================================
+   * 메인 업데이트 루프
+   * ============================================================================
+   */
+  gameLoop(timestamp) {
+    const rawDt = (timestamp - this.lastTimestamp) / 1000;
+    this.lastTimestamp = timestamp;
+
+    if (!this.paused && this.phase !== 'ended') {
+      const dt = Math.min(rawDt, 0.05) * this.gameSpeed;
+      this.update(dt);
+    }
+
+    this.render();
+    requestAnimationFrame((ts) => this.gameLoop(ts));
+  }
+
+  update(dt) {
+    // 1. 코스트 회복 (전투 중일 때 회복)
+    if (this.phase === 'combat') {
+      const baseRegenBonus = (this.levels.base - 1) * CONFIG.BASE.upgradeCostRegenBonus;
+      const regenRate =
+        (CONFIG.ECONOMY.costRegenPerSec + baseRegenBonus) * (1 + this.synergyMods.costRegenMult);
+      this.cost = Math.min(this.maxCost, this.cost + regenRate * dt);
+    }
+
+    // 2. 스킬 쿨타임 및 버프 타이머 갱신
+    const cdRate = 1 + this.synergyMods.cooldownHaste;
+    for (const key of ['1', '2', '3', '4']) {
+      if (this.skillCooldowns[key] > 0) {
+        this.skillCooldowns[key] = Math.max(0, this.skillCooldowns[key] - dt * cdRate);
+      }
+    }
+    if (this.globalBuffs.clericHasteTimer > 0) {
+      this.globalBuffs.clericHasteTimer = Math.max(0, this.globalBuffs.clericHasteTimer - dt);
+    }
+
+    // 3. 전투 페이즈 스폰 처리
+    if (this.phase === 'combat') {
+      if (this.spawnQueue.length > 0) {
+        this.spawnTimer -= dt;
+        if (this.spawnTimer <= 0) {
+          this.spawnNextEnemy();
+          this.spawnTimer = this.currentSpawnInterval;
+        }
+      }
+    }
+
+    // 4. 영웅 행동 업데이트
+    this.updateHeroes(dt);
+
+    // 5. 적 이동·저지·공격 업데이트
+    this.updateEnemies(dt);
+
+    // 6. 투사체 및 시각 이펙트 업데이트
+    this.updateProjectiles(dt);
+    this.updateEffects(dt);
+
+    // 7. 사망 처리 및 웨이브 종료 판정
+    this.cleanupEntities();
+
+    if (this.baseHp <= 0 && this.phase !== 'ended') {
+      this.baseHp = 0;
+      this.finishGame(false);
+      return;
+    }
+
+    if (this.phase === 'combat' && this.spawnQueue.length === 0 && this.enemies.length === 0) {
+      this.onWaveCleared();
+    }
+
+    this.updateDynamicUI();
+  }
+
+  updateHeroes(dt) {
+    const speedMultiplier =
+      1 +
+      this.synergyMods.globalAtkSpeedMult +
+      (this.globalBuffs.clericHasteTimer > 0 ? CONFIG.SKILLS[3].atkSpeedBonus : 0);
+
+    for (const hero of this.heroes) {
+      if (hero.shieldBuffTimer > 0) {
+        hero.shieldBuffTimer = Math.max(0, hero.shieldBuffTimer - dt);
+      }
+
+      hero.attackCooldown -= dt * speedMultiplier;
+      if (hero.attackCooldown > 0) continue;
+
+      if (hero.type === 'cleric') {
+        // 회복 우선: 사거리 내 체력이 깎인 아군 중 체력 비율 최저 대상 치유
+        const injured = this.heroes
+          .filter((ally) => ally.hp < ally.maxHp && getDistance(hero.x, hero.y, ally.x, ally.y) <= hero.range)
+          .sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp);
+
+        if (injured.length > 0) {
+          const target = injured[0];
+          this.projectiles.push({
+            kind: 'heal',
+            x: hero.x,
+            y: hero.y - 10,
+            targetHeroId: target.uid,
+            tx: target.x,
+            ty: target.y,
+            speed: 430,
+            value: hero.heal,
+            color: '#fde047'
+          });
+          hero.attackCooldown = hero.baseAttackInterval;
+          continue;
+        }
+      }
+
+      // 공격 대상 탐색 (기사는 같은 라인 우선, 전사/궁수/성직자는 사거리 내 가장 앞선 적 우선)
+      const candidates = this.enemies.filter((e) => {
+        if (e.hp <= 0) return false;
+        if (hero.type === 'knight' && e.lane !== hero.lane) return false;
+        if (hero.type === 'warrior' && e.lane !== hero.lane && Math.abs(e.y - hero.y) > 95) return false;
+        return getDistance(hero.x, hero.y, e.x, e.y) <= hero.range;
+      });
+
+      if (candidates.length === 0) continue;
+
+      // 자신을 때리고 있는(저지된) 적 또는 가장 성문에 가까운 적 우선
+      candidates.sort((a, b) => {
+        const aBlocked = a.blockedById === hero.uid ? -1 : 0;
+        const bBlocked = b.blockedById === hero.uid ? -1 : 0;
+        if (aBlocked !== bBlocked) return aBlocked - bBlocked;
+        return a.x - b.x;
+      });
+
+      const isCrit = Math.random() < hero.critChance;
+      const dmg = Math.round(hero.atk * (isCrit ? hero.critMultiplier : 1));
+
+      if (hero.type === 'knight' || hero.type === 'warrior') {
+        const hitTargets = candidates.slice(0, hero.cleaveTargets);
+        for (const target of hitTargets) {
+          this.damageEnemy(target, dmg, isCrit);
+          this.effects.push({
+            type: 'slash',
+            x: target.x,
+            y: target.y,
+            color: hero.color,
+            duration: 0.22,
+            elapsed: 0
+          });
+        }
+      } else {
+        const target = candidates[0];
+        this.projectiles.push({
+          kind: 'enemyHit',
+          x: hero.x + 12,
+          y: hero.y - 8,
+          targetEnemyId: target.uid,
+          tx: target.x,
+          ty: target.y,
+          speed: hero.type === 'archer' ? 540 : 420,
+          value: dmg,
+          isCrit,
+          color: hero.type === 'archer' ? '#4ade80' : '#fef08a'
+        });
+      }
+
+      hero.attackCooldown = hero.baseAttackInterval;
+    }
+  }
+
+  updateEnemies(dt) {
+    for (const enemy of this.enemies) {
+      if (enemy.hp <= 0) continue;
+
+      if (enemy.stunTimer > 0) {
+        enemy.stunTimer = Math.max(0, enemy.stunTimer - dt);
+        continue;
+      }
+
+      if (enemy.slowTimer > 0) {
+        enemy.slowTimer = Math.max(0, enemy.slowTimer - dt);
+      }
+
+      // 보스 광역 화염 충격파 패턴
+      if (enemy.type === 'boss') {
+        enemy.shockwaveTimer -= dt;
+        if (enemy.shockwaveTimer <= 0) {
+          enemy.shockwaveTimer = CONFIG.ENEMIES.boss.shockwaveInterval;
+          this.effects.push({
+            type: 'shockwave',
+            x: enemy.x,
+            y: enemy.y,
+            radius: 20,
+            maxRadius: CONFIG.ENEMIES.boss.shockwaveRadius,
+            color: '#ef4444',
+            alpha: 0.85,
+            duration: 0.55,
+            elapsed: 0
+          });
+          for (const h of this.heroes) {
+            if (getDistance(enemy.x, enemy.y, h.x, h.y) <= CONFIG.ENEMIES.boss.shockwaveRadius) {
+              this.damageHero(h, CONFIG.ENEMIES.boss.shockwaveDamage);
+            }
+          }
+          this.addFloatingText(enemy.x, enemy.y - 42, '🔥 마왕 충격파!', '#f87171');
+        }
+      }
+
+      // 현재 저지 중인 영웅 유효성 확인
+      let blocker = enemy.blockedById
+        ? this.heroes.find((h) => h.uid === enemy.blockedById && h.hp > 0)
+        : null;
+
+      if (!blocker) {
+        enemy.blockedById = null;
+        // 같은 라인 전방 근접 거리에서 저지 여유가 있는 영웅 탐색
+        const laneHeroes = this.heroes
+          .filter((h) => h.lane === enemy.lane && h.hp > 0)
+          .sort((a, b) => b.x - a.x);
+
+        for (const h of laneHeroes) {
+          const dx = enemy.x - h.x;
+          if (dx >= -14 && dx <= 38) {
+            const cap = this.getHeroBlockCapacity(h);
+            const load = this.getHeroCurrentBlockLoad(h.uid);
+            if (load + enemy.blockWeight <= cap) {
+              enemy.blockedById = h.uid;
+              blocker = h;
+              enemy.x = h.x + 30;
+              break;
+            }
+          }
+        }
+      }
+
+      // 공격 가능 영웅 판별 (저지 중이거나 원거리 적의 사거리 내 전열 영웅)
+      let attackTarget = blocker;
+      if (!attackTarget && enemy.range > 60) {
+        const inRangeHeroes = this.heroes
+          .filter(
+            (h) =>
+              h.hp > 0 &&
+              h.lane === enemy.lane &&
+              enemy.x > h.x &&
+              enemy.x - h.x <= enemy.range
+          )
+          .sort((a, b) => b.x - a.x);
+        if (inRangeHeroes.length > 0) {
+          attackTarget = inRangeHeroes[0];
+        }
+      }
+
+      if (attackTarget) {
+        enemy.attackCooldown -= dt;
+        if (enemy.attackCooldown <= 0) {
+          if (enemy.range > 60 && !blocker) {
+            this.projectiles.push({
+              kind: 'heroHit',
+              x: enemy.x - 10,
+              y: enemy.y - 6,
+              targetHeroId: attackTarget.uid,
+              tx: attackTarget.x,
+              ty: attackTarget.y,
+              speed: 360,
+              value: enemy.atk,
+              color: '#f87171'
+            });
+          } else {
+            this.damageHero(attackTarget, enemy.atk);
+          }
+          enemy.attackCooldown = enemy.attackInterval;
+        }
+      } else {
+        // 이동
+        const moveSpeed = enemy.speed * (enemy.slowTimer > 0 ? 1 - enemy.slowRatio : 1);
+        enemy.x -= moveSpeed * dt;
+
+        // 성문 도달 시 기지 피해
+        if (enemy.x <= CONFIG.CANVAS.baseLineX) {
+          this.baseHp = Math.max(0, this.baseHp - enemy.baseDamage);
+          enemy.hp = 0;
+          enemy.breached = true;
+          this.addFloatingText(CONFIG.CANVAS.baseLineX + 10, enemy.y - 18, `🏰 -${enemy.baseDamage}`, '#ef4444');
+          this.effects.push({
+            type: 'ring',
+            x: CONFIG.CANVAS.baseLineX,
+            y: enemy.y,
+            radius: 8,
+            maxRadius: 42,
+            color: '#ef4444',
+            alpha: 0.9,
+            duration: 0.35,
+            elapsed: 0
+          });
+        }
+      }
+    }
+  }
+
+  damageEnemy(enemy, rawDamage, isCrit = false) {
+    if (enemy.hp <= 0) return;
+    const finalDmg = Math.max(1, rawDamage - enemy.def);
+    enemy.hp -= finalDmg;
+
+    this.addFloatingText(
+      enemy.x + (Math.random() - 0.5) * 14,
+      enemy.y - enemy.radius - 6,
+      isCrit ? `💥${finalDmg}!` : `-${finalDmg}`,
+      isCrit ? '#fbbf24' : '#f8fafc'
+    );
+
+    if (enemy.hp <= 0 && !enemy.rewarded) {
+      enemy.rewarded = true;
+      this.gold += enemy.goldReward;
+      this.totalGoldEarned += enemy.goldReward;
+      this.cost = Math.min(this.maxCost, this.cost + enemy.costReward);
+      this.totalKills += 1;
+      this.addFloatingText(enemy.x, enemy.y - 26, `+${enemy.goldReward}G`, '#fde047');
+    }
+  }
+
+  damageHero(hero, rawDamage) {
+    if (hero.hp <= 0) return;
+    let dmg = Math.max(1, rawDamage - hero.def);
+    if (hero.shieldBuffTimer > 0) {
+      dmg = Math.max(1, Math.round(dmg * (1 - CONFIG.SKILLS[0].damageReduction)));
+    }
+    hero.hp -= dmg;
+    this.addFloatingText(hero.x, hero.y - 24, `-${dmg}`, '#fca5a5');
+
+    if (hero.hp <= 0) {
+      this.releaseBlockedEnemies(hero.uid);
+      this.addFloatingText(hero.x, hero.y - 34, `${hero.name} 쓰러짐!`, '#ef4444');
+    }
+  }
+
+  updateProjectiles(dt) {
+    for (let i = this.projectiles.length - 1; i >= 0; i--) {
+      const p = this.projectiles[i];
+
+      if (p.kind === 'enemyHit') {
+        const target = this.enemies.find((e) => e.uid === p.targetEnemyId && e.hp > 0);
+        if (target) {
+          p.tx = target.x;
+          p.ty = target.y;
+        }
+        const dist = getDistance(p.x, p.y, p.tx, p.ty);
+        if (dist <= p.speed * dt + 8) {
+          if (target) this.damageEnemy(target, p.value, p.isCrit);
+          this.projectiles.splice(i, 1);
+          continue;
+        }
+      } else if (p.kind === 'heal') {
+        const target = this.heroes.find((h) => h.uid === p.targetHeroId && h.hp > 0);
+        if (target) {
+          p.tx = target.x;
+          p.ty = target.y;
+        }
+        const dist = getDistance(p.x, p.y, p.tx, p.ty);
+        if (dist <= p.speed * dt + 8) {
+          if (target) {
+            target.hp = Math.min(target.maxHp, target.hp + p.value);
+            this.addFloatingText(target.x, target.y - 22, `+${p.value}`, '#4ade80');
+          }
+          this.projectiles.splice(i, 1);
+          continue;
+        }
+      } else if (p.kind === 'heroHit') {
+        const target = this.heroes.find((h) => h.uid === p.targetHeroId && h.hp > 0);
+        if (target) {
+          p.tx = target.x;
+          p.ty = target.y;
+        }
+        const dist = getDistance(p.x, p.y, p.tx, p.ty);
+        if (dist <= p.speed * dt + 8) {
+          if (target) this.damageHero(target, p.value);
+          this.projectiles.splice(i, 1);
+          continue;
+        }
+      }
+
+      const angle = Math.atan2(p.ty - p.y, p.tx - p.x);
+      p.x += Math.cos(angle) * p.speed * dt;
+      p.y += Math.sin(angle) * p.speed * dt;
+    }
+  }
+
+  updateEffects(dt) {
+    for (let i = this.effects.length - 1; i >= 0; i--) {
+      const fx = this.effects[i];
+      fx.elapsed += dt;
+      if (fx.elapsed >= fx.duration) {
+        this.effects.splice(i, 1);
+      }
+    }
+
+    for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
+      const ft = this.floatingTexts[i];
+      ft.elapsed += dt;
+      ft.y -= 24 * dt;
+      if (ft.elapsed >= ft.duration) {
+        this.floatingTexts.splice(i, 1);
+      }
+    }
+  }
+
+  addFloatingText(x, y, text, color) {
+    this.floatingTexts.push({
+      x,
+      y,
+      text,
+      color,
+      duration: 0.9,
+      elapsed: 0
+    });
+  }
+
+  cleanupEntities() {
+    const prevHeroCount = this.heroes.length;
+    this.heroes = this.heroes.filter((h) => h.hp > 0);
+    if (this.heroes.length !== prevHeroCount) {
+      this.refreshAllHeroStats(false);
+    }
+
+    this.enemies = this.enemies.filter((e) => e.hp > 0);
+  }
+
+  /**
+   * ============================================================================
+   * 웨이브 클리어 / 업그레이드 모달 / 게임 종료
+   * ============================================================================
+   */
+  onWaveCleared() {
+    const waveCfg = CONFIG.WAVES[this.waveIndex];
+    this.gold += waveCfg.clearGold;
+    this.totalGoldEarned += waveCfg.clearGold;
+
+    if (this.waveIndex >= CONFIG.WAVES.length - 1) {
+      this.finishGame(true);
+      return;
+    }
+
+    this.phase = 'intermission';
+    // 생존한 파티 영웅 정비 회복
+    for (const h of this.heroes) {
+      const heal = Math.round(h.maxHp * CONFIG.ECONOMY.waveClearHealRatio);
+      h.hp = Math.min(h.maxHp, h.hp + heal);
+    }
+
+    this.openUpgradeModal(true, waveCfg.clearGold);
+  }
+
+  getUpgradeCost(targetKey) {
+    const lv = this.levels[targetKey];
+    if (targetKey === 'base') {
+      return CONFIG.UPGRADES.baseUpgradeCost + (lv - 1) * CONFIG.UPGRADES.baseCostStep;
+    }
+    return CONFIG.UPGRADES.heroBaseCost + (lv - 1) * CONFIG.UPGRADES.heroCostStep;
+  }
+
+  buyUpgrade(targetKey) {
+    if (this.levels[targetKey] >= CONFIG.UPGRADES.maxLevel) return;
+    const cost = this.getUpgradeCost(targetKey);
+    if (this.gold < cost) return;
+
+    this.gold -= cost;
+    this.levels[targetKey] += 1;
+
+    if (targetKey === 'base') {
+      this.baseMaxHp += CONFIG.BASE.upgradeHpBonus;
+      this.baseHp = Math.min(this.baseMaxHp, this.baseHp + CONFIG.BASE.upgradeHealAmount);
+      this.showToast(`🏰 성문 증축 완료! (Lv.${this.levels.base})`);
+    } else {
+      this.refreshAllHeroStats(true);
+      const name = CONFIG.HEROES[targetKey].name;
+      this.showToast(`⬆️ ${name} 클래스 강화 완료! (Lv.${this.levels[targetKey]})`);
+    }
+
+    this.renderUpgradeCards();
+    this.renderStaticUI();
+    this.updateDynamicUI();
+  }
+
+  openUpgradeModal(justCleared, bonusGold = 0) {
+    const waveNum = this.waveIndex + 1;
+    this.dom.upgradeModalTitle.textContent = `🎉 WAVE ${waveNum} 클리어!`;
+    if (justCleared) {
+      this.dom.upgradeModalReward.textContent =
+        `클리어 보상 +${bonusGold} G 획득 & 생존 영웅 체력 50% 회복! 다음 웨이브(Wave ${waveNum + 1})를 대비해 강화하세요.`;
+    }
+    this.dom.nextWaveBtn.textContent = `⚔️ WAVE ${waveNum + 1} 출격!`;
+    this.renderUpgradeCards();
+    this.dom.resumeUpgradeModalBtn.classList.add('hidden');
+    this.dom.upgradeModal.classList.remove('hidden');
+  }
+
+  renderUpgradeCards() {
+    this.dom.modalGoldText.textContent = `${this.gold} G`;
+    const items = [
+      {
+        key: 'knight',
+        icon: '🛡️',
+        title: '기사단 훈련',
+        desc: '기사 최대체력 +18%, 공격력 +18%, 방어력 +2 증가'
+      },
+      {
+        key: 'warrior',
+        icon: '⚔️',
+        title: '전사 길드 단련',
+        desc: '전사 공격력 +18%, 최대체력 +18%, 방어력 +2 증가'
+      },
+      {
+        key: 'archer',
+        icon: '🏹',
+        title: '명사수 개량',
+        desc: '궁수 공격력 +18%, 체력 +18%, 사거리 +8 증가'
+      },
+      {
+        key: 'cleric',
+        icon: '✨',
+        title: '성소 축성',
+        desc: '성직자 치유량 +20%, 체력 +18%, 공격력 +18% 증가'
+      },
+      {
+        key: 'base',
+        icon: '🏰',
+        title: '성벽 증축·수리',
+        desc: `성문 최대HP +${CONFIG.BASE.upgradeHpBonus}, 즉시 수리 +${CONFIG.BASE.upgradeHealAmount}, 코스트회복 증가`
+      }
+    ];
+
+    this.dom.upgradeList.innerHTML = '';
+    for (const item of items) {
+      const lv = this.levels[item.key];
+      const isMax = lv >= CONFIG.UPGRADES.maxLevel;
+      const cost = this.getUpgradeCost(item.key);
+      const canBuy = !isMax && this.gold >= cost;
+
+      const card = document.createElement('div');
+      card.className = 'upgrade-item';
+      card.innerHTML = `
+        <div class="upgrade-item-icon">${item.icon}</div>
+        <div class="upgrade-item-title">${item.title}</div>
+        <div class="upgrade-item-lv">Lv.${lv} ${isMax ? '(MAX)' : `→ Lv.${lv + 1}`}</div>
+        <div class="upgrade-item-desc">${item.desc}</div>
+        <button class="upgrade-buy-btn" type="button" ${canBuy ? '' : 'disabled'}>
+          ${isMax ? '최대 레벨' : `💰 ${cost} G 강화`}
+        </button>
+      `;
+      card.querySelector('button').addEventListener('click', () => this.buyUpgrade(item.key));
+      this.dom.upgradeList.appendChild(card);
+    }
+  }
+
+  finishGame(victory) {
+    this.phase = 'ended';
+    this.dom.upgradeModal.classList.add('hidden');
+    this.dom.resumeUpgradeModalBtn.classList.add('hidden');
+
+    this.dom.endTitle.textContent = victory ? '🏆 최종 승리!' : '💀 성문 함락...';
+    this.dom.endSummary.textContent = victory
+      ? '5웨이브 마왕 발록의 침공을 완벽하게 막아내고 왕국을 수호했습니다!'
+      : `WAVE ${this.waveIndex + 1}에서 마왕군의 공세에 성문이 무너졌습니다.`;
+
+    this.dom.endStats.innerHTML = `
+      <div class="end-stat-row">도달 웨이브: <strong>WAVE ${this.waveIndex + 1} / ${CONFIG.WAVES.length}</strong></div>
+      <div class="end-stat-row">처치한 적: <strong>${this.totalKills}마리</strong></div>
+      <div class="end-stat-row">남은 성문 내구도: <strong>${this.baseHp} / ${this.baseMaxHp}</strong></div>
+      <div class="end-stat-row">총 획득 골드: <strong>${this.totalGoldEarned} G</strong></div>
+      <div class="end-stat-row">기사 / 전사 레벨: <strong>Lv.${this.levels.knight} / Lv.${this.levels.warrior}</strong></div>
+      <div class="end-stat-row">궁수 / 성직자 레벨: <strong>Lv.${this.levels.archer} / Lv.${this.levels.cleric}</strong></div>
+    `;
+
+    this.dom.gameEndModal.classList.remove('hidden');
+    this.updateDynamicUI();
+  }
+
+  /**
+   * ============================================================================
+   * DOM UI 렌더링 (정적 생성 + 동적 상태 반영)
+   * ============================================================================
+   */
+  renderStaticUI() {
+    // 1. 시너지 배지 목록
+    this.dom.synergyList.innerHTML = '';
+    for (const syn of CONFIG.SYNERGIES) {
+      const badge = document.createElement('div');
+      badge.className = 'synergy-badge';
+      badge.dataset.synId = syn.id;
+      badge.title = syn.desc;
+      badge.textContent = syn.name;
+      this.dom.synergyList.appendChild(badge);
+    }
+
+    // 2. 영웅 소환 카드 4종
+    this.dom.heroCardsContainer.innerHTML = '';
+    for (const heroId of HERO_ORDER) {
+      const cfg = CONFIG.HEROES[heroId];
+      const stats = this.computeHeroBaseStats(heroId);
+      const card = document.createElement('div');
+      card.className = 'hero-card';
+      card.dataset.heroId = heroId;
+
+      const mainStatLabel = heroId === 'cleric' ? `치유 ${stats.heal}` : `공격 ${stats.atk}`;
+      const subStatLabel = heroId === 'knight' || heroId === 'warrior'
+        ? `저지 ${stats.blockCount}`
+        : `사거리 ${stats.range}`;
+
+      card.innerHTML = `
+        <div class="hero-card-top">
+          <div class="hero-identity">
+            <span class="hero-emoji">${cfg.emoji}</span>
+            <div class="hero-name-wrap">
+              <span class="hero-name">${cfg.name} <span class="hero-lv-tag">Lv.${this.levels[heroId]}</span></span>
+              <span class="hero-role">${cfg.role}</span>
+            </div>
+          </div>
+          <span class="hero-cost-badge">💧 ${cfg.cost}</span>
+        </div>
+        <div class="hero-stats-line">
+          <span>❤️ ${stats.maxHp}</span>
+          <span>⚔️ ${mainStatLabel}</span>
+          <span>🎯 ${subStatLabel}</span>
+        </div>
+      `;
+
+      card.addEventListener('click', () => {
+        this.retreatMode = false;
+        this.selectedHeroId = this.selectedHeroId === heroId ? null : heroId;
+        this.updateDynamicUI();
+      });
+
+      card.addEventListener('dblclick', () => {
+        this.retreatMode = false;
+        this.selectedHeroId = heroId;
+        this.autoDeployHero(heroId);
+      });
+
+      this.dom.heroCardsContainer.appendChild(card);
+    }
+
+    // 3. 액티브 스킬 카드 4종
+    this.dom.skillCardsContainer.innerHTML = '';
+    for (const skill of CONFIG.SKILLS) {
+      const card = document.createElement('div');
+      card.className = 'skill-card';
+      card.dataset.skillKey = skill.key;
+      card.innerHTML = `
+        <span class="skill-key">${skill.key}</span>
+        <div class="skill-icon">${skill.icon}</div>
+        <div class="skill-name">${skill.name}</div>
+        <div class="skill-desc">${skill.desc}</div>
+        <div class="skill-cd-overlay hidden"></div>
+      `;
+      card.addEventListener('click', () => this.activateSkill(skill.key));
+      this.dom.skillCardsContainer.appendChild(card);
+    }
+  }
+
+  updateDynamicUI() {
+    const waveNum = this.waveIndex + 1;
+    this.dom.waveText.textContent = `WAVE ${waveNum} / ${CONFIG.WAVES.length}`;
+
+    if (this.phase === 'intermission') {
+      this.dom.waveSubText.textContent = '정비 및 강화 중';
+    } else {
+      const remaining = this.spawnQueue.length + this.enemies.length;
+      this.dom.waveSubText.textContent = `남은 적: ${remaining}명`;
+    }
+
+    const hpPct = clamp((this.baseHp / this.baseMaxHp) * 100, 0, 100);
+    this.dom.baseHpBar.style.width = `${hpPct}%`;
+    this.dom.baseHpText.textContent = `${this.baseHp} / ${this.baseMaxHp}`;
+
+    const costPct = clamp((this.cost / this.maxCost) * 100, 0, 100);
+    this.dom.costBar.style.width = `${costPct}%`;
+    this.dom.costText.textContent = `${Math.floor(this.cost)} / ${this.maxCost}`;
+
+    this.dom.goldText.textContent = `${this.gold} G`;
+    this.dom.unitCountText.textContent = `${this.heroes.length} / ${CONFIG.ECONOMY.maxPartyUnits}`;
+
+    this.dom.retreatModeBtn.classList.toggle('active', this.retreatMode);
+
+    // 시너지 배지 활성 표시
+    for (const badge of this.dom.synergyList.children) {
+      badge.classList.toggle('active', this.activeSynergies.has(badge.dataset.synId));
+    }
+
+    // 영웅 카드 활성/선택 표시
+    for (const card of this.dom.heroCardsContainer.children) {
+      const hid = card.dataset.heroId;
+      const enoughCost = this.cost >= CONFIG.HEROES[hid].cost && this.heroes.length < CONFIG.ECONOMY.maxPartyUnits;
+      card.classList.toggle('selected', this.selectedHeroId === hid);
+      card.classList.toggle('disabled', !enoughCost);
+    }
+
+    // 스킬 카드 쿨타임 및 조건 표시
+    const deployedTypes = new Set(this.heroes.map((h) => h.type));
+    for (const card of this.dom.skillCardsContainer.children) {
+      const key = card.dataset.skillKey;
+      const skill = CONFIG.SKILLS.find((s) => s.key === key);
+      const hasCaster = deployedTypes.has(skill.heroId);
+      const cd = this.skillCooldowns[key];
+      const overlay = card.querySelector('.skill-cd-overlay');
+
+      card.classList.toggle('locked', !hasCaster);
+      card.classList.toggle('ready', hasCaster && cd <= 0);
+
+      if (cd > 0) {
+        overlay.classList.remove('hidden');
+        overlay.textContent = `${cd.toFixed(1)}s`;
+      } else {
+        overlay.classList.add('hidden');
+      }
+    }
+  }
+
+  /**
+   * ============================================================================
+   * HTML5 Canvas 렌더링 (도형 + 그라데이션 + 이모지)
+   * ============================================================================
+   */
+  render() {
+    const ctx = this.ctx;
+    const { width, height, lanes, cols, gridStartX, colWidth, laneTopY, laneHeight, baseLineX } =
+      CONFIG.CANVAS;
+
+    ctx.clearRect(0, 0, width, height);
+
+    // 1. 배경 하늘 및 원경 산맥
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, laneTopY);
+    skyGrad.addColorStop(0, '#0b1324');
+    skyGrad.addColorStop(1, '#1c2b45');
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, width, laneTopY);
+
+    ctx.fillStyle = '#152136';
+    ctx.beginPath();
+    ctx.moveTo(0, laneTopY);
+    ctx.lineTo(220, 42);
+    ctx.lineTo(440, laneTopY);
+    ctx.lineTo(700, 35);
+    ctx.lineTo(960, laneTopY);
+    ctx.lineTo(1160, 48);
+    ctx.lineTo(width, laneTopY);
+    ctx.closePath();
+    ctx.fill();
+
+    // 2. 전장 지면 및 3개 라인 트랙
+    ctx.fillStyle = '#18222f';
+    ctx.fillRect(0, laneTopY, width, height - laneTopY);
+
+    for (let r = 0; r < lanes; r++) {
+      const y = laneTopY + r * laneHeight;
+      ctx.fillStyle = r % 2 === 0 ? '#1e2b3c' : '#1a2534';
+      ctx.fillRect(baseLineX, y + 4, width - baseLineX, laneHeight - 8);
+
+      // 라인 중앙 유도선
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+      ctx.setLineDash([8, 8]);
+      ctx.beginPath();
+      ctx.moveTo(baseLineX, y + laneHeight * 0.5);
+      ctx.lineTo(width - 60, y + laneHeight * 0.5);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // 3. 아군 배치 그리드 (3행 x 6열)
+    for (let r = 0; r < lanes; r++) {
+      for (let c = 0; c < cols; c++) {
+        const tx = gridStartX + c * colWidth;
+        const ty = laneTopY + r * laneHeight;
+        const isVanguard = c >= 3;
+
+        ctx.strokeStyle = isVanguard ? 'rgba(59, 130, 246, 0.22)' : 'rgba(34, 197, 94, 0.2)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(tx + 4, ty + 6, colWidth - 8, laneHeight - 12);
+
+        // 호버 타일 및 사거리 미리보기
+        if (this.hoverTile && this.hoverTile.lane === r && this.hoverTile.col === c) {
+          const occupied = Boolean(this.getHeroAt(r, c));
+          if (this.retreatMode && occupied) {
+            ctx.fillStyle = 'rgba(239, 68, 68, 0.28)';
+            ctx.fillRect(tx + 4, ty + 6, colWidth - 8, laneHeight - 12);
+          } else if (this.selectedHeroId && !occupied) {
+            ctx.fillStyle = 'rgba(251, 191, 36, 0.22)';
+            ctx.fillRect(tx + 4, ty + 6, colWidth - 8, laneHeight - 12);
+
+            const center = getTileCenter(r, c);
+            const previewStats = this.computeHeroBaseStats(this.selectedHeroId);
+            ctx.beginPath();
+            ctx.arc(center.x, center.y, previewStats.range, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(96, 165, 250, 0.09)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(96, 165, 250, 0.45)';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          }
+        }
+      }
+    }
+
+    // 구역 안내 라벨
+    ctx.font = 'bold 11px "Malgun Gothic", sans-serif';
+    ctx.fillStyle = 'rgba(134, 239, 172, 0.55)';
+    ctx.textAlign = 'center';
+    ctx.fillText('◀ 후열 배치 구역 (궁수·성직자 추천) ▶', gridStartX + colWidth * 1.5, laneTopY - 8);
+    ctx.fillStyle = 'rgba(147, 197, 253, 0.6)';
+    ctx.fillText('◀ 전열 저지 구역 (기사·전사 추천) ▶', gridStartX + colWidth * 4.5, laneTopY - 8);
+
+    // 4. 좌측 아군 왕국 성벽 & 우측 마왕군 차원문
+    this.renderCastle(ctx);
+    this.renderEnemyPortal(ctx);
+
+    // 5. 아군 영웅 렌더링
+    for (const hero of this.heroes) {
+      this.renderHero(ctx, hero);
+    }
+
+    // 6. 적 몬스터 렌더링
+    for (const enemy of this.enemies) {
+      this.renderEnemy(ctx, enemy);
+    }
+
+    // 7. 투사체 렌더링
+    for (const p of this.projectiles) {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.kind === 'heal' ? 6 : 5, 0, Math.PI * 2);
+      ctx.fillStyle = p.color;
+      ctx.fill();
+    }
+
+    // 8. 이펙트 및 플로팅 데미지 텍스트 렌더링
+    this.renderEffects(ctx);
+    this.renderBossBanner(ctx);
+  }
+
+  renderCastle(ctx) {
+    const { laneTopY, laneHeight, lanes, baseLineX } = CONFIG.CANVAS;
+    const castleBottom = laneTopY + laneHeight * lanes;
+
+    const wallGrad = ctx.createLinearGradient(0, 0, baseLineX, 0);
+    wallGrad.addColorStop(0, '#1e293b');
+    wallGrad.addColorStop(1, '#334155');
+    ctx.fillStyle = wallGrad;
+    ctx.fillRect(18, laneTopY - 18, baseLineX - 24, castleBottom - laneTopY + 24);
+
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(18, laneTopY - 18, baseLineX - 24, castleBottom - laneTopY + 24);
+
+    // 성벽 흉벽(Battlements)
+    for (let i = 0; i < 4; i++) {
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(22 + i * 30, laneTopY - 30, 20, 14);
+    }
+
+    ctx.font = '40px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('🏰', 80, laneTopY + (laneHeight * lanes) * 0.5 - 12);
+
+    ctx.font = 'bold 12px "Malgun Gothic", sans-serif';
+    ctx.fillStyle = '#fde047';
+    ctx.fillText(`수호 성문 Lv.${this.levels.base}`, 80, laneTopY + (laneHeight * lanes) * 0.5 + 26);
+  }
+
+  renderEnemyPortal(ctx) {
+    const { width, laneTopY, laneHeight, lanes } = CONFIG.CANVAS;
+    const pulse = Math.sin(performance.now() * 0.004) * 5;
+
+    for (let r = 0; r < lanes; r++) {
+      const cy = laneTopY + r * laneHeight + laneHeight * 0.5;
+      const grad = ctx.createRadialGradient(width - 38, cy, 4, width - 38, cy, 34 + pulse);
+      grad.addColorStop(0, 'rgba(220, 38, 38, 0.85)');
+      grad.addColorStop(0.55, 'rgba(126, 34, 206, 0.55)');
+      grad.addColorStop(1, 'rgba(15, 23, 42, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(width - 38, cy, 34 + pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.font = '24px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🌀', width - 38, cy);
+    }
+  }
+
+  renderHero(ctx, hero) {
+    // 그림자
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+    ctx.beginPath();
+    ctx.ellipse(hero.x, hero.y + 22, 22, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 절대 방벽 버프 오라
+    if (hero.shieldBuffTimer > 0) {
+      ctx.strokeStyle = '#60a5fa';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(hero.x, hero.y, 30, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // 천상의 축복 공속 버프 오라
+    if (this.globalBuffs.clericHasteTimer > 0) {
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.65)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(hero.x, hero.y, 26, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // 영웅 원형 베이스
+    ctx.fillStyle = hero.color;
+    ctx.beginPath();
+    ctx.arc(hero.x, hero.y, 21, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#f8fafc';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // 직업 이모지
+    ctx.font = '22px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(hero.emoji, hero.x, hero.y + 1);
+
+    // 체력 바
+    const barW = 46;
+    const barH = 6;
+    const bx = hero.x - barW * 0.5;
+    const by = hero.y - 33;
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(bx, by, barW, barH);
+    ctx.fillStyle = '#22c55e';
+    ctx.fillRect(bx, by, barW * clamp(hero.hp / hero.maxHp, 0, 1), barH);
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(bx, by, barW, barH);
+
+    // 저지 현황 배지
+    const load = this.getHeroCurrentBlockLoad(hero.uid);
+    const cap = this.getHeroBlockCapacity(hero);
+    ctx.font = 'bold 10px "Malgun Gothic", sans-serif';
+    ctx.fillStyle = load >= cap ? '#fca5a5' : '#cbd5e1';
+    ctx.fillText(`저지 ${load}/${cap}`, hero.x, hero.y + 34);
+  }
+
+  renderEnemy(ctx, enemy) {
+    // 그림자
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+    ctx.beginPath();
+    ctx.ellipse(enemy.x, enemy.y + enemy.radius + 3, enemy.radius, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 둔화 / 기절 표시 테두리
+    if (enemy.slowTimer > 0) {
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(enemy.x, enemy.y, enemy.radius + 4, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = '#1f1224';
+    ctx.beginPath();
+    ctx.arc(enemy.x, enemy.y, enemy.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = enemy.color;
+    ctx.lineWidth = enemy.type === 'boss' ? 3.5 : 2;
+    ctx.stroke();
+
+    ctx.font = `${Math.round(enemy.radius * 1.15)}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(enemy.emoji, enemy.x, enemy.y + 1);
+
+    if (enemy.stunTimer > 0) {
+      ctx.font = '14px sans-serif';
+      ctx.fillText('💫', enemy.x, enemy.y - enemy.radius - 16);
+    }
+
+    // 체력 바
+    const barW = Math.max(38, enemy.radius * 2);
+    const barH = enemy.type === 'boss' ? 8 : 5;
+    const bx = enemy.x - barW * 0.5;
+    const by = enemy.y - enemy.radius - 11;
+    ctx.fillStyle = '#090d16';
+    ctx.fillRect(bx, by, barW, barH);
+    ctx.fillStyle = enemy.type === 'boss' ? '#f43f5e' : '#ef4444';
+    ctx.fillRect(bx, by, barW * clamp(enemy.hp / enemy.maxHp, 0, 1), barH);
+  }
+
+  renderEffects(ctx) {
+    for (const fx of this.effects) {
+      const progress = clamp(fx.elapsed / fx.duration, 0, 1);
+      if (fx.type === 'ring' || fx.type === 'shockwave') {
+        const r = fx.radius + (fx.maxRadius - fx.radius) * progress;
+        ctx.save();
+        ctx.globalAlpha = (1 - progress) * (fx.alpha || 0.8);
+        ctx.strokeStyle = fx.color;
+        ctx.lineWidth = fx.type === 'shockwave' ? 5 : 3;
+        ctx.beginPath();
+        ctx.arc(fx.x, fx.y, r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      } else if (fx.type === 'slash') {
+        ctx.save();
+        ctx.globalAlpha = 1 - progress;
+        ctx.strokeStyle = fx.color;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(fx.x - 16, fx.y - 16);
+        ctx.lineTo(fx.x + 16, fx.y + 16);
+        ctx.stroke();
+        ctx.restore();
+      } else if (fx.type === 'arrowRain') {
+        ctx.save();
+        ctx.globalAlpha = 1 - progress;
+        ctx.strokeStyle = fx.color;
+        ctx.lineWidth = 2.5;
+        for (let k = -1; k <= 1; k++) {
+          const ox = k * 9;
+          ctx.beginPath();
+          ctx.moveTo(fx.x + ox - 14, fx.y - 55 + progress * 35);
+          ctx.lineTo(fx.x + ox, fx.y + progress * 10);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    ctx.font = 'bold 13px "Malgun Gothic", sans-serif';
+    ctx.textAlign = 'center';
+    for (const ft of this.floatingTexts) {
+      const alpha = clamp(1 - ft.elapsed / ft.duration, 0, 1);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = '#000000';
+      ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.restore();
+    }
+  }
+
+  renderBossBanner(ctx) {
+    const boss = this.enemies.find((e) => e.type === 'boss' && e.hp > 0);
+    if (!boss) return;
+
+    const bw = 420;
+    const bh = 16;
+    const bx = (CONFIG.CANVAS.width - bw) * 0.5;
+    const by = 14;
+
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+    ctx.fillRect(bx - 12, by - 8, bw + 24, 42);
+    ctx.strokeStyle = '#dc2626';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(bx - 12, by - 8, bw + 24, 42);
+
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(bx, by + 12, bw, bh);
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(bx, by + 12, bw * clamp(boss.hp / boss.maxHp, 0, 1), bh);
+
+    ctx.font = 'bold 12px "Malgun Gothic", sans-serif';
+    ctx.fillStyle = '#fecaca';
+    ctx.textAlign = 'center';
+    ctx.fillText(`🐉 최종 보스: ${boss.name} (${boss.hp} / ${boss.maxHp})`, CONFIG.CANVAS.width * 0.5, by + 4);
+  }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  window.defendersGame = new DefendersGame();
+});

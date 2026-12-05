@@ -1,0 +1,50 @@
+{
+  "name": "defenders1",
+  "version": "1.0.0",
+  "description": "파티 육성 + 라인 디펜스 RPG (HTML5 Canvas & Electron)",
+  "main": "main.js",
+  "author": "Defenders Studio",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win --x64"
+  },
+  "build": {
+    "appId": "com.defenders1.rpg",
+    "productName": "Defenders1",
+    "files": [
+      "index.html",
+      "style.css",
+      "game.js",
+      "main.js",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        },
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "portable": {
+      "artifactName": "${productName}-Portable-${version}.${ext}"
+    }
+  },
+  "devDependencies": {
+    "electron": "^28.3.3",
+    "electron-builder": "^24.13.3"
+  }
+}

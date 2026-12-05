@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Defenders 1 - 파티 육성 라인 디펜스 RPG</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="appContainer">
+    <!-- 상단 HUD 영역 (72px) -->
+    <header id="hudBar">
+      <div class="hud-group wave-box">
+        <div id="waveText" class="wave-title">WAVE 1 / 5</div>
+        <div id="waveSubText" class="wave-sub">대기 중</div>
+      </div>
+
+      <div class="hud-group gauge-box">
+        <div class="gauge-label-row">
+          <span>🏰 성문 내구도</span>
+          <span id="baseHpText">500 / 500</span>
+        </div>
+        <div class="progress-track hp-track">
+          <div id="baseHpBar" class="progress-fill hp-fill" style="width: 100%;"></div>
+        </div>
+      </div>
+
+      <div class="hud-group gauge-box">
+        <div class="gauge-label-row">
+          <span>💧 소환 코스트</span>
+          <span id="costText">20 / 40</span>
+        </div>
+        <div class="progress-track cost-track">
+          <div id="costBar" class="progress-fill cost-fill" style="width: 50%;"></div>
+        </div>
+      </div>
+
+      <div class="hud-group economy-box">
+        <div class="stat-pill gold-pill">💰 <span id="goldText">100 G</span></div>
+        <div class="stat-pill unit-pill">👥 <span id="unitCountText">0 / 10</span></div>
+      </div>
+
+      <div class="hud-group synergy-box">
+        <div class="synergy-header">시너지 버프</div>
+        <div id="synergyList" class="synergy-badges"></div>
+      </div>
+
+      <div class="hud-group control-box">
+        <button id="speedBtn" class="hud-btn" type="button" title="게임 속도 전환">⏩ 1x</button>
+        <button id="pauseBtn" class="hud-btn" type="button" title="일시정지 (Space)">⏸ 정지</button>
+      </div>
+    </header>
+
+    <!-- 중앙 전장 캔버스 영역 (1280 x 480) -->
+    <main id="canvasWrapper">
+      <canvas id="gameCanvas" width="1280" height="480"></canvas>
+      <div id="battleToast" class="battle-toast hidden"></div>
+      <button id="resumeUpgradeModalBtn" class="floating-upgrade-btn hidden" type="button">
+        ⚒️ 정비 모달 열기 / 다음 웨이브 출격
+      </button>
+    </main>
+
+    <!-- 하단 컨트롤 패널 (168px): 좌측 영웅 소환 / 우측 액티브 스킬 -->
+    <footer id="bottomPanel">
+      <section class="panel-section summon-section">
+        <div class="section-header">
+          <span class="section-title">⚔️ 파티 영웅 소환 <small>(카드 클릭 후 전장 타일 클릭 / 더블클릭 시 자동 배치)</small></span>
+          <button id="retreatModeBtn" class="retreat-btn" type="button" title="우클릭으로도 영웅을 퇴각시켜 코스트 일부를 환급받을 수 있습니다">
+            🔄 퇴각 모드 (우클릭)
+          </button>
+        </div>
+        <div id="heroCardsContainer" class="cards-row"></div>
+      </section>
+
+      <section class="panel-section skill-section">
+        <div class="section-header">
+          <span class="section-title">✨ 직업 액티브 스킬 <small>(단축키 1 ~ 4 / 해당 직업 배치 시 활성화)</small></span>
+        </div>
+        <div id="skillCardsContainer" class="skills-row"></div>
+      </section>
+    </footer>
+
+    <!-- 웨이브 클리어 및 업그레이드 모달 -->
+    <div id="upgradeModal" class="modal-backdrop hidden">
+      <div class="modal-card upgrade-modal-card">
+        <div class="modal-header">
+          <div>
+            <h2 id="upgradeModalTitle">🎉 WAVE 1 클리어!</h2>
+            <p id="upgradeModalReward" class="modal-subtitle">클리어 보상으로 골드를 획득했습니다. 파티와 성문을 강화하세요.</p>
+          </div>
+          <div class="modal-gold-badge">보유 골드: 💰 <span id="modalGoldText">0 G</span></div>
+        </div>
+
+        <div id="upgradeList" class="upgrade-grid"></div>
+
+        <div class="modal-footer">
+          <button id="inspectFieldBtn" class="secondary-btn" type="button">🔍 전장 배치 정비하기</button>
+          <button id="nextWaveBtn" class="primary-btn" type="button">⚔️ 다음 웨이브 출격!</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 게임 종료 (승리 / 패배) 모달 -->
+    <div id="gameEndModal" class="modal-backdrop hidden">
+      <div class="modal-card end-modal-card">
+        <h2 id="endTitle">🏆 최종 승리!</h2>
+        <p id="endSummary" class="modal-subtitle">모든 웨이브의 마왕군 공세를 성공적으로 막아냈습니다!</p>
+        <div id="endStats" class="end-stats-box"></div>
+        <div class="modal-footer center-footer">
+          <button id="restartBtn" class="primary-btn" type="button">🔄 처음부터 다시 시작</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
