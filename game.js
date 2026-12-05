@@ -2120,11 +2120,478 @@ class DefendersGame {
     }
 
     return {
+      canvas,
       dataUrl: canvas.toDataURL('image/png'),
       origW,
       origH,
       resized: origW !== target || origH !== target
     };
+  }
+
+  hasMeaningfulTransparency(canvas) {
+    try {
+      const ctx = canvas.getContext('2d');
+      if (!ctx || typeof ctx.getImageData !== 'function') return false;
+      const { width, height } = canvas;
+      const data = ctx.getImageData(0, 0, width, height).data;
+      if (!data || data.length < 4) return false;
+      let transparentCount = 0;
+      const total = width * height;
+      for (let i = 3; i < data.length; i += 4) {
+        if (data[i] < 240) transparentCount++;
+      }
+      return transparentCount / total >= 0.04;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  cloneCanvas(srcCanvas) {
+    const out = document.createElement('canvas');
+    out.width = srcCanvas.width;
+    out.height = srcCanvas.height;
+    const octx = out.getContext('2d');
+    if (octx) {
+      octx.clearRect(0, 0, out.width, out.height);
+      octx.drawImage(srcCanvas, 0, 0);
+    }
+    return out;
+  }
+
+  trimAndCenterCanvas(srcCanvas, margin = 10) {
+    const target = ENEMY_IMAGE_EXPORT_SIZE;
+    try {
+      const sctx = srcCanvas.getContext('2d');
+      if (!sctx || typeof sctx.getImageData !== 'function') return this.cloneCanvas(srcCanvas);
+      const w = srcCanvas.width;
+      const h = srcCanvas.height;
+      const data = sctx.getImageData(0, 0, w, h).data;
+      if (!data || data.length < 4) return this.cloneCanvas(srcCanvas);
+
+      let minX = w;
+      let minY = h;
+      let maxX = -1;
+      let maxY = -1;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          if (data[(y * w + x) * 4 + 3] > 18) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+
+      const cropW = maxX - minX + 1;
+      const cropH = maxY - minY + 1;
+      if (maxX < minX || cropW < 6 || cropH < 6) {
+        return this.cloneCanvas(srcCanvas);
+      }
+
+      const out = document.createElement('canvas');
+      out.width = target;
+      out.height = target;
+      const octx = out.getContext('2d');
+      if (!octx) return this.cloneCanvas(srcCanvas);
+
+      octx.clearRect(0, 0, target, target);
+      octx.imageSmoothingEnabled = true;
+      if ('imageSmoothingQuality' in octx) octx.imageSmoothingQuality = 'high';
+
+      const avail = target - margin * 2;
+      const scale = Math.min(avail / cropW, avail / cropH);
+      const drawW = Math.max(1, Math.round(cropW * scale));
+      const drawH = Math.max(1, Math.round(cropH * scale));
+      const dx = Math.round((target - drawW) * 0.5);
+      const dy = Math.round((target - drawH) * 0.5);
+      octx.drawImage(srcCanvas, minX, minY, cropW, cropH, dx, dy, drawW, drawH);
+      return out;
+    } catch (_) {
+      return this.cloneCanvas(srcCanvas);
+    }
+  }
+
+  applyAutoBgRemovalCanvas(srcCanvas, tolerance = 38) {
+    const work = this.cloneCanvas(srcCanvas);
+    try {
+      const ctx = work.getContext('2d');
+      if (!ctx || typeof ctx.getImageData !== 'function') return work;
+      const w = work.width;
+      const h = work.height;
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const data = imgData.data;
+      if (!data || data.length < 4) return work;
+
+      const total = w * h;
+      const tol = clamp(Number(tolerance) || 38, 6, 110);
+      const colorDist = (r1, g1, b1, r2, g2, b2) =>
+        Math.sqrt((r1 - r2) * (r1 - r2) + (g1 - g2) * (g1 - g2) + (b1 - b2) * (b1 - b2));
+
+      // 1. 테두리 픽셀(특히 좌/우/상단 우선)에서 대표 배경색 버킷 분석
+      const borderIndices = [];
+      for (let x = 0; x < w; x++) {
+        borderIndices.push(x);
+        borderIndices.push((h - 1) * w + x);
+      }
+      for (let y = 1; y < h - 1; y++) {
+        borderIndices.push(y * w);
+        borderIndices.push(y * w + (w - 1));
+      }
+
+      const buckets = new Map();
+      let opaqueBorderCount = 0;
+      for (const pIdx of borderIndices) {
+        const off = pIdx * 4;
+        if (data[off + 3] < 20) continue;
+        opaqueBorderCount++;
+        const key = ((data[off] >> 4) << 8) | ((data[off + 1] >> 4) << 4) | (data[off + 2] >> 4);
+        let b = buckets.get(key);
+        if (!b) {
+          b = { count: 0, r: 0, g: 0, b: 0 };
+          buckets.set(key, b);
+        }
+        b.count++;
+        b.r += data[off];
+        b.g += data[off + 1];
+        b.b += data[off + 2];
+      }
+
+      const palette = [];
+      if (opaqueBorderCount > 0) {
+        const sorted = Array.from(buckets.values()).sort((a, b) => b.count - a.count);
+        for (const item of sorted.slice(0, 4)) {
+          if (palette.length === 0 || item.count / opaqueBorderCount >= 0.08) {
+            palette.push([item.r / item.count, item.g / item.count, item.b / item.count]);
+          }
+        }
+      }
+      // 좌상단·우상단 모서리 색상도 대표 배경 후보에 추가
+      for (const cornerIdx of [0, w - 1]) {
+        const off = cornerIdx * 4;
+        if (data[off + 3] >= 20) {
+          const cr = data[off];
+          const cg = data[off + 1];
+          const cb = data[off + 2];
+          if (!palette.some(([pr, pg, pb]) => colorDist(cr, cg, cb, pr, pg, pb) < 22)) {
+            palette.push([cr, cg, cb]);
+          }
+        }
+      }
+      if (palette.length === 0) return work;
+
+      const minPaletteDist = (r, g, b) => {
+        let best = 999;
+        for (let i = 0; i < palette.length; i++) {
+          const d = colorDist(r, g, b, palette[i][0], palette[i][1], palette[i][2]);
+          if (d < best) best = d;
+        }
+        return best;
+      };
+
+      // 2. 테두리에서 시작하는 BFS Flood-Fill로 연결된 바탕만 투명 제거
+      const visited = new Uint8Array(total);
+      const removed = new Uint8Array(total);
+      const queue = new Int32Array(total);
+      let head = 0;
+      let tail = 0;
+
+      for (const pIdx of borderIndices) {
+        if (visited[pIdx]) continue;
+        const off = pIdx * 4;
+        if (data[off + 3] < 20 || minPaletteDist(data[off], data[off + 1], data[off + 2]) <= tol * 1.15) {
+          visited[pIdx] = 1;
+          removed[pIdx] = 1;
+          queue[tail++] = pIdx;
+        }
+      }
+
+      const maxGlobalDist = tol * 1.38;
+      const maxStepDist = Math.max(14, tol * 0.72);
+      let removedCount = tail;
+
+      while (head < tail) {
+        const cur = queue[head++];
+        const cx = cur % w;
+        const cy = (cur - cx) / w;
+        const cOff = cur * 4;
+        const cr = data[cOff];
+        const cg = data[cOff + 1];
+        const cb = data[cOff + 2];
+        const cTransparent = data[cOff + 3] < 20;
+
+        const neighbors = [];
+        if (cx > 0) neighbors.push(cur - 1);
+        if (cx < w - 1) neighbors.push(cur + 1);
+        if (cy > 0) neighbors.push(cur - w);
+        if (cy < h - 1) neighbors.push(cur + w);
+
+        for (let i = 0; i < neighbors.length; i++) {
+          const nxt = neighbors[i];
+          if (visited[nxt]) continue;
+          const nOff = nxt * 4;
+          const na = data[nOff + 3];
+          if (na < 20) {
+            visited[nxt] = 1;
+            removed[nxt] = 1;
+            queue[tail++] = nxt;
+            removedCount++;
+            continue;
+          }
+          const nr = data[nOff];
+          const ng = data[nOff + 1];
+          const nb = data[nOff + 2];
+          const pDist = minPaletteDist(nr, ng, nb);
+          const sDist = cTransparent ? pDist : colorDist(cr, cg, cb, nr, ng, nb);
+          if (pDist <= maxGlobalDist && sDist <= maxStepDist) {
+            visited[nxt] = 1;
+            removed[nxt] = 1;
+            queue[tail++] = nxt;
+            removedCount++;
+          }
+        }
+      }
+
+      // 안전장치: 이미지 전체(96% 초과)가 지워지면 원본 유지
+      if (removedCount >= total * 0.96) {
+        return work;
+      }
+
+      for (let i = 0; i < total; i++) {
+        if (removed[i]) {
+          data[i * 4 + 3] = 0;
+        }
+      }
+
+      // 3. 경계 안티앨리어싱(1px 페더링)으로 흰 테두리 잔상 완화
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const idx = y * w + x;
+          if (removed[idx]) continue;
+          const off = idx * 4;
+          if (data[off + 3] < 20) continue;
+          if (removed[idx - 1] || removed[idx + 1] || removed[idx - w] || removed[idx + w]) {
+            const d = minPaletteDist(data[off], data[off + 1], data[off + 2]);
+            if (d < tol * 1.65) {
+              const factor = clamp((d - tol * 0.55) / Math.max(1, tol * 1.1), 0.12, 0.92);
+              data[off + 3] = Math.round(data[off + 3] * factor);
+            }
+          }
+        }
+      }
+
+      ctx.putImageData(imgData, 0, 0);
+      return this.trimAndCenterCanvas(work, 10);
+    } catch (_) {
+      return work;
+    }
+  }
+
+  applyMagicWandAtCanvas(workCanvas, px, py, tolerance = 42) {
+    try {
+      const ctx = workCanvas.getContext('2d');
+      if (!ctx || typeof ctx.getImageData !== 'function') return { erased: 0 };
+      const w = workCanvas.width;
+      const h = workCanvas.height;
+      const sx = clamp(Math.floor(px), 0, w - 1);
+      const sy = clamp(Math.floor(py), 0, h - 1);
+
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const data = imgData.data;
+      if (!data || data.length < 4) return { erased: 0 };
+
+      const startIdx = sy * w + sx;
+      const sOff = startIdx * 4;
+      if (data[sOff + 3] < 18) return { erased: 0 };
+
+      const sr = data[sOff];
+      const sg = data[sOff + 1];
+      const sb = data[sOff + 2];
+      const tol = clamp(Number(tolerance) || 42, 8, 120);
+      const stepTol = Math.max(16, tol * 0.85);
+      const colorDist = (r1, g1, b1, r2, g2, b2) =>
+        Math.sqrt((r1 - r2) * (r1 - r2) + (g1 - g2) * (g1 - g2) + (b1 - b2) * (b1 - b2));
+
+      const total = w * h;
+      const visited = new Uint8Array(total);
+      const removed = new Uint8Array(total);
+      const queue = new Int32Array(total);
+      let head = 0;
+      let tail = 0;
+
+      visited[startIdx] = 1;
+      removed[startIdx] = 1;
+      queue[tail++] = startIdx;
+
+      while (head < tail) {
+        const cur = queue[head++];
+        const cx = cur % w;
+        const cy = (cur - cx) / w;
+        const cOff = cur * 4;
+        const cr = data[cOff];
+        const cg = data[cOff + 1];
+        const cb = data[cOff + 2];
+
+        const neighbors = [];
+        if (cx > 0) neighbors.push(cur - 1);
+        if (cx < w - 1) neighbors.push(cur + 1);
+        if (cy > 0) neighbors.push(cur - w);
+        if (cy < h - 1) neighbors.push(cur + w);
+
+        for (let i = 0; i < neighbors.length; i++) {
+          const nxt = neighbors[i];
+          if (visited[nxt]) continue;
+          const nOff = nxt * 4;
+          if (data[nOff + 3] < 18) continue;
+          const nr = data[nOff];
+          const ng = data[nOff + 1];
+          const nb = data[nOff + 2];
+          if (colorDist(sr, sg, sb, nr, ng, nb) <= tol && colorDist(cr, cg, cb, nr, ng, nb) <= stepTol) {
+            visited[nxt] = 1;
+            removed[nxt] = 1;
+            queue[tail++] = nxt;
+          }
+        }
+      }
+
+      for (let i = 0; i < total; i++) {
+        if (removed[i]) data[i * 4 + 3] = 0;
+      }
+
+      // 1px 경계 부드럽게 처리
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const idx = y * w + x;
+          if (removed[idx]) continue;
+          const off = idx * 4;
+          if (data[off + 3] < 18) continue;
+          if (removed[idx - 1] || removed[idx + 1] || removed[idx - w] || removed[idx + w]) {
+            const d = colorDist(sr, sg, sb, data[off], data[off + 1], data[off + 2]);
+            if (d < tol * 1.45) {
+              data[off + 3] = Math.round(data[off + 3] * 0.45);
+            }
+          }
+        }
+      }
+
+      ctx.putImageData(imgData, 0, 0);
+      return { erased: tail };
+    } catch (_) {
+      return { erased: 0 };
+    }
+  }
+
+  applyCircleTokenCanvas(srcCanvas, borderColor = '#fbbf24') {
+    const size = ENEMY_IMAGE_EXPORT_SIZE;
+    const out = document.createElement('canvas');
+    out.width = size;
+    out.height = size;
+    const ctx = out.getContext('2d');
+    if (!ctx) return out;
+
+    const cx = size * 0.5;
+    const cy = size * 0.5;
+    const radius = size * 0.43;
+
+    // 원본에서 여백 제외 후 원 안에 꽉 차게(cover) 중앙 배치
+    const trimmed = this.trimAndCenterCanvas(srcCanvas, 0);
+
+    ctx.clearRect(0, 0, size, size);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.closePath();
+    ctx.clip();
+
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 0, size, size);
+    ctx.imageSmoothingEnabled = true;
+    if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
+    const pad = size * 0.06;
+    ctx.drawImage(trimmed, pad, pad, size - pad * 2, size - pad * 2);
+    ctx.restore();
+
+    // 깔끔한 RPG 유닛 메달 테두리
+    ctx.save();
+    ctx.strokeStyle = '#090d16';
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius + 1, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = isValidHexColor(borderColor) ? borderColor : '#fbbf24';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius + 1, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius - 3, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    return out;
+  }
+
+  async loadAiBgRemoverModule() {
+    if (this._aiBgRemoverFn) return this._aiBgRemoverFn;
+    const dynamicImport = new Function('u', 'return import(u)');
+    const endpoints = [
+      'https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm',
+      'https://esm.sh/@imgly/background-removal@1.5.5'
+    ];
+    let lastError = null;
+    for (const url of endpoints) {
+      try {
+        const mod = await dynamicImport(url);
+        const fn = mod && (mod.removeBackground || mod.default);
+        if (typeof fn === 'function') {
+          this._aiBgRemoverFn = fn;
+          return fn;
+        }
+      } catch (err) {
+        lastError = err;
+      }
+    }
+    throw lastError || new Error('AI 누끼 모듈을 불러올 수 없습니다. 인터넷 연결을 확인해 주세요.');
+  }
+
+  async runAiBackgroundRemoval(sourceCanvas, onProgress) {
+    const notify = (msg) => {
+      if (typeof onProgress === 'function') onProgress(msg);
+    };
+    notify('🤖 무료 AI 모델 연결 중...');
+    const removeBackground = await this.loadAiBgRemoverModule();
+    const inputBlob = this.dataUrlToBlob(sourceCanvas.toDataURL('image/png'));
+
+    const resultBlob = await removeBackground(inputBlob, {
+      model: 'isnet_quint8',
+      device: 'cpu',
+      progress: (key, current, total) => {
+        if (total > 0) {
+          const pct = Math.min(100, Math.round((current / total) * 100));
+          notify(`🤖 AI 모델 다운로드/분석 중... ${pct}%`);
+        } else {
+          notify('🤖 AI가 캐릭터와 배경을 분리하는 중...');
+        }
+      }
+    });
+
+    const blobUrl = URL.createObjectURL(resultBlob);
+    try {
+      const img = await this.decodeImageElement(blobUrl);
+      if (!img) throw new Error('AI 결과 이미지를 해석하지 못했습니다.');
+      const normalized = this.normalizeImageElementToPngDataUrl(img);
+      const trimmedCanvas = this.trimAndCenterCanvas(normalized.canvas, 10);
+      const dataUrl = trimmedCanvas.toDataURL('image/png');
+      const finalImg = (await this.decodeImageElement(dataUrl)) || img;
+      notify('✅ AI 정밀 누끼 완료!');
+      return { canvas: trimmedCanvas, dataUrl, imageEl: finalImg };
+    } finally {
+      URL.revokeObjectURL(blobUrl);
+    }
   }
 
   importEnemyImageFile(file) {
@@ -2159,13 +2626,25 @@ class DefendersGame {
             reject(new Error('이미지 변환 중 오류가 발생했습니다.'));
             return;
           }
-          const normalizedImg = (await this.decodeImageElement(normalized.dataUrl)) || img;
+          const alreadyTransparent = this.hasMeaningfulTransparency(normalized.canvas);
+          let processedCanvas = normalized.canvas;
+          let autoBgRemoved = false;
+          if (!alreadyTransparent) {
+            processedCanvas = this.applyAutoBgRemovalCanvas(normalized.canvas, 38);
+            autoBgRemoved = true;
+          }
+          const finalDataUrl = processedCanvas.toDataURL('image/png');
+          const finalImg = (await this.decodeImageElement(finalDataUrl)) || img;
           resolve({
-            dataUrl: normalized.dataUrl,
-            imageEl: normalizedImg,
+            sourceCanvas: normalized.canvas,
+            workCanvas: processedCanvas,
+            dataUrl: finalDataUrl,
+            imageEl: finalImg,
             origW: normalized.origW,
             origH: normalized.origH,
-            resized: normalized.resized
+            resized: normalized.resized,
+            alreadyTransparent,
+            autoBgRemoved
           });
         } catch (err) {
           reject(err);
@@ -2390,6 +2869,13 @@ class DefendersGame {
 
     let pendingImageDataUrl = this.customEnemyImageUrls[enemyId] || null;
     let pendingImageEl = this.customEnemyImages[enemyId] || null;
+    let sourceCanvas = pendingImageEl ? this.normalizeImageElementToPngDataUrl(pendingImageEl).canvas : null;
+    let workCanvas = sourceCanvas ? this.cloneCanvas(sourceCanvas) : null;
+    let bgMode = 'original'; // 'autoCutout' | 'circle' | 'original' | 'ai'
+    let bgTolerance = 38;
+    let wandMode = false;
+    let wandUndoStack = [];
+    let aiBusy = false;
 
     const visualOptionsHtml = ENEMY_VISUAL_OPTIONS.map(
       (opt) =>
@@ -2411,11 +2897,30 @@ class DefendersGame {
 
       <div class="editor-layout">
         <div class="editor-preview-box">
-          <canvas class="editor-preview-canvas" id="editorPreviewCanvas" width="120" height="120"></canvas>
+          <canvas class="editor-preview-canvas" id="editorPreviewCanvas" width="132" height="132"></canvas>
           <div class="editor-preview-name" id="editorPreviewName">${escapeHtml(cfg.emoji)} ${escapeHtml(cfg.name)}</div>
           <div class="bestiary-toolbar-note" id="editorPreviewMeta">크기 ${cfg.radius} · HP ${cfg.maxHp} · 공격 ${cfg.atk}</div>
           <div class="editor-image-status" id="editorImageStatus"></div>
-          <div class="editor-image-tip">권장 256×256 투명 PNG<br />큰·다른 비율 그림도 자동 맞춤</div>
+
+          <div class="editor-bg-tools${pendingImageDataUrl ? '' : ' hidden'}" id="editorBgTools">
+            <div class="bg-mode-row">
+              <button type="button" class="bg-mode-btn" data-bg-mode="autoCutout">✂️ 누끼</button>
+              <button type="button" class="bg-mode-btn" data-bg-mode="circle">⭕ 원형</button>
+              <button type="button" class="bg-mode-btn active" data-bg-mode="original">🖼️ 원본</button>
+            </div>
+            <div class="bg-slider-row">
+              <label for="edBgTolerance"><span>배경 제거 민감도</span><span id="edBgTolVal">38</span></label>
+              <input id="edBgTolerance" type="range" min="10" max="90" step="2" value="38" />
+            </div>
+            <div class="bg-extra-row">
+              <button type="button" class="mini-action-btn" id="edWandToggleBtn">🪄 클릭 지우개</button>
+              <button type="button" class="mini-action-btn" id="edWandUndoBtn" disabled>↩️ 되돌리기</button>
+            </div>
+            <button type="button" class="mini-action-btn ai-btn" id="edAiCutoutBtn">🤖 AI 정밀 누끼 (복잡한 사진)</button>
+            <div class="ai-progress-text" id="edAiProgress"></div>
+          </div>
+
+          <div class="editor-image-tip">외부 사각형 사진 불러올 시 바탕 자동 제거<br />남은 바탕은 클릭 지우개·AI 누끼로 정리</div>
         </div>
 
         <div class="editor-form-grid">
@@ -2530,6 +3035,14 @@ class DefendersGame {
     const previewName = panel.querySelector('#editorPreviewName');
     const previewMeta = panel.querySelector('#editorPreviewMeta');
     const imageStatus = panel.querySelector('#editorImageStatus');
+    const bgToolsBox = panel.querySelector('#editorBgTools');
+    const bgTolInput = panel.querySelector('#edBgTolerance');
+    const bgTolVal = panel.querySelector('#edBgTolVal');
+    const wandToggleBtn = panel.querySelector('#edWandToggleBtn');
+    const wandUndoBtn = panel.querySelector('#edWandUndoBtn');
+    const aiCutoutBtn = panel.querySelector('#edAiCutoutBtn');
+    const aiProgressEl = panel.querySelector('#edAiProgress');
+    const bgModeBtns = Array.from(panel.querySelectorAll ? panel.querySelectorAll('[data-bg-mode]') : []);
 
     const readDraft = () =>
       this.sanitizeEnemyDraft(enemyId, {
@@ -2568,15 +3081,62 @@ class DefendersGame {
       fields.desc.value = draft.desc;
     };
 
+    const syncBgToolsUi = () => {
+      if (bgToolsBox) {
+        bgToolsBox.classList.toggle('hidden', !pendingImageDataUrl);
+      }
+      for (const btn of bgModeBtns) {
+        btn.classList.toggle('active', btn.dataset && btn.dataset.bgMode === bgMode);
+      }
+      if (wandToggleBtn) {
+        wandToggleBtn.classList.toggle('wand-on', wandMode);
+        wandToggleBtn.textContent = wandMode ? '🪄 지우개 ON (클릭)' : '🪄 클릭 지우개';
+      }
+      if (wandUndoBtn) {
+        wandUndoBtn.disabled = wandUndoStack.length === 0;
+      }
+      if (previewCanvas) {
+        previewCanvas.classList.toggle('wand-active', Boolean(wandMode && pendingImageDataUrl));
+      }
+    };
+
     const updatePreview = () => {
       const draft = readDraft();
       const def = DEFAULT_ENEMIES[enemyId];
       previewName.textContent = `${draft.emoji} ${draft.name}`;
       previewMeta.textContent = `크기 ${draft.radius} · HP ${draft.maxHp} · 공격 ${draft.atk} · 저항 ${Math.round(draft.rangedResist * 100)}%`;
       if (imageStatus) {
-        imageStatus.textContent = pendingImageDataUrl ? '🖼️ 커스텀 그림 적용됨' : '🎨 기본 일러스트 사용 중';
+        if (!pendingImageDataUrl) {
+          imageStatus.textContent = '🎨 기본 일러스트 사용 중';
+        } else if (bgMode === 'ai') {
+          imageStatus.textContent = '🤖 AI 정밀 누끼 적용됨';
+        } else if (bgMode === 'circle') {
+          imageStatus.textContent = '⭕ 원형 프레임 적용됨';
+        } else if (bgMode === 'autoCutout') {
+          imageStatus.textContent = '✂️ 자동 누끼 적용됨';
+        } else {
+          imageStatus.textContent = '🖼️ 커스텀 그림 적용됨';
+        }
         imageStatus.classList.toggle('has-image', Boolean(pendingImageDataUrl));
       }
+
+      syncBgToolsUi();
+
+      if (wandMode && workCanvas && previewCanvas) {
+        // 클릭 지우개 ON: 256×256 작업 캔버스를 1:1 픽셀 좌표로 정확히 표시
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const size = 132;
+        previewCanvas.width = size * dpr;
+        previewCanvas.height = size * dpr;
+        const pctx = previewCanvas.getContext('2d');
+        if (pctx) {
+          pctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          pctx.clearRect(0, 0, size, size);
+          pctx.drawImage(workCanvas, 0, 0, size, size);
+        }
+        return;
+      }
+
       this.renderEnemyPortrait(
         previewCanvas,
         {
@@ -2590,14 +3150,138 @@ class DefendersGame {
           overrideImageEl: pendingImageEl || null,
           useNoCustomImage: !pendingImageDataUrl
         },
-        120
+        132
       );
+    };
+
+    const commitWorkCanvas = async (nextCanvas) => {
+      workCanvas = nextCanvas;
+      pendingImageDataUrl = workCanvas.toDataURL('image/png');
+      pendingImageEl = (await this.decodeImageElement(pendingImageDataUrl)) || pendingImageEl;
+      updatePreview();
+    };
+
+    const rebuildFromSourceByMode = async (mode) => {
+      if (!sourceCanvas) return;
+      bgMode = mode;
+      wandUndoStack = [];
+      let nextCanvas;
+      if (mode === 'autoCutout') {
+        nextCanvas = this.applyAutoBgRemovalCanvas(sourceCanvas, bgTolerance);
+      } else if (mode === 'circle') {
+        nextCanvas = this.applyCircleTokenCanvas(sourceCanvas, fields.color.value);
+      } else {
+        nextCanvas = this.cloneCanvas(sourceCanvas);
+      }
+      await commitWorkCanvas(nextCanvas);
     };
 
     for (const el of Object.values(fields)) {
       if (!el) continue;
-      el.addEventListener('input', updatePreview);
-      el.addEventListener('change', updatePreview);
+      el.addEventListener('input', () => {
+        if (el === fields.color && bgMode === 'circle' && sourceCanvas) {
+          rebuildFromSourceByMode('circle');
+          return;
+        }
+        updatePreview();
+      });
+      el.addEventListener('change', () => {
+        if (el === fields.color && bgMode === 'circle' && sourceCanvas) {
+          rebuildFromSourceByMode('circle');
+          return;
+        }
+        updatePreview();
+      });
+    }
+
+    for (const btn of bgModeBtns) {
+      btn.addEventListener('click', () => {
+        if (aiBusy || !sourceCanvas) return;
+        const mode = btn.dataset && btn.dataset.bgMode;
+        if (!mode) return;
+        if (aiProgressEl) aiProgressEl.textContent = '';
+        rebuildFromSourceByMode(mode);
+      });
+    }
+
+    if (bgTolInput) {
+      bgTolInput.addEventListener('input', () => {
+        bgTolerance = Number(bgTolInput.value) || 38;
+        if (bgTolVal) bgTolVal.textContent = String(bgTolerance);
+        if (bgMode === 'autoCutout' && sourceCanvas && !aiBusy) {
+          rebuildFromSourceByMode('autoCutout');
+        }
+      });
+    }
+
+    if (wandToggleBtn) {
+      wandToggleBtn.addEventListener('click', () => {
+        if (!workCanvas || aiBusy) return;
+        wandMode = !wandMode;
+        updatePreview();
+        if (wandMode) {
+          this.showToast('🪄 미리보기에서 지울 배경 부분을 클릭하세요!');
+        }
+      });
+    }
+
+    if (wandUndoBtn) {
+      wandUndoBtn.addEventListener('click', async () => {
+        if (wandUndoStack.length === 0 || aiBusy) return;
+        const prevCanvas = wandUndoStack.pop();
+        await commitWorkCanvas(prevCanvas);
+        this.showToast('↩️ 클릭 지우개 직전 단계로 되돌렸습니다.');
+      });
+    }
+
+    if (previewCanvas) {
+      previewCanvas.addEventListener('click', async (e) => {
+        if (!wandMode || !workCanvas || aiBusy) return;
+        const rect = previewCanvas.getBoundingClientRect();
+        if (!rect || rect.width <= 0 || rect.height <= 0) return;
+        const px = ((e.clientX - rect.left) / rect.width) * workCanvas.width;
+        const py = ((e.clientY - rect.top) / rect.height) * workCanvas.height;
+
+        const snapshot = this.cloneCanvas(workCanvas);
+        const res = this.applyMagicWandAtCanvas(workCanvas, px, py, bgTolerance);
+        if (res.erased > 0) {
+          wandUndoStack.push(snapshot);
+          if (wandUndoStack.length > 15) wandUndoStack.shift();
+          await commitWorkCanvas(workCanvas);
+        } else {
+          this.showToast('이미 투명한 영역입니다. 지울 배경 색상을 클릭해 주세요.');
+        }
+      });
+    }
+
+    if (aiCutoutBtn) {
+      aiCutoutBtn.addEventListener('click', async () => {
+        if (!sourceCanvas || aiBusy) return;
+        aiBusy = true;
+        aiCutoutBtn.disabled = true;
+        wandMode = false;
+        updatePreview();
+        try {
+          const aiRes = await this.runAiBackgroundRemoval(sourceCanvas, (msg) => {
+            if (aiProgressEl) aiProgressEl.textContent = msg;
+          });
+          bgMode = 'ai';
+          wandUndoStack = [];
+          workCanvas = aiRes.canvas;
+          pendingImageDataUrl = aiRes.dataUrl;
+          pendingImageEl = aiRes.imageEl;
+          if (this.sound) this.sound.playUpgrade();
+          this.showToast('🤖 AI 정밀 누끼 완료! 저장 버튼을 눌러 게임에 적용하세요.');
+        } catch (err) {
+          const msg = err && err.message ? err.message : 'AI 누끼 처리에 실패했습니다.';
+          if (aiProgressEl) aiProgressEl.textContent = `⚠️ ${msg}`;
+          this.showToast(`⚠️ ${msg} (자동 누끼/클릭 지우개/원형 모드를 사용해 보세요)`);
+        } finally {
+          aiBusy = false;
+          aiCutoutBtn.disabled = false;
+          updatePreview();
+        }
+      });
     }
 
     const backToList = () => {
@@ -2609,22 +3293,37 @@ class DefendersGame {
     panel.querySelector('#editorCancelBtn').addEventListener('click', backToList);
 
     panel.querySelector('#editorSaveBtn').addEventListener('click', async () => {
+      if (aiBusy) return;
       await this.saveSingleCustomEnemy(enemyId, readDraft(), pendingImageDataUrl);
       this.editingEnemyId = null;
       this.renderMenuTab('enemies');
     });
 
     panel.querySelector('#editorClearImgBtn').addEventListener('click', () => {
+      if (aiBusy) return;
       pendingImageDataUrl = null;
       pendingImageEl = null;
+      sourceCanvas = null;
+      workCanvas = null;
+      wandMode = false;
+      wandUndoStack = [];
+      bgMode = 'original';
+      if (aiProgressEl) aiProgressEl.textContent = '';
       updatePreview();
       this.showToast('🧹 기본 일러스트로 되돌렸습니다. 저장 버튼을 눌러 적용하세요.');
     });
 
     panel.querySelector('#editorResetOneBtn').addEventListener('click', () => {
+      if (aiBusy) return;
       this.resetSingleCustomEnemy(enemyId);
       pendingImageDataUrl = null;
       pendingImageEl = null;
+      sourceCanvas = null;
+      workCanvas = null;
+      wandMode = false;
+      wandUndoStack = [];
+      bgMode = 'original';
+      if (aiProgressEl) aiProgressEl.textContent = '';
       const restored = this.sanitizeEnemyDraft(enemyId, CONFIG.ENEMIES[enemyId]);
       applyDraftToInputs(restored);
       updatePreview();
@@ -2645,6 +3344,7 @@ class DefendersGame {
 
     const importImgInput = panel.querySelector('#editorImportImgInput');
     panel.querySelector('#editorImportImgBtn').addEventListener('click', () => {
+      if (aiBusy) return;
       importImgInput.value = '';
       importImgInput.click();
     });
@@ -2653,13 +3353,24 @@ class DefendersGame {
       if (!file) return;
       try {
         const res = await this.importEnemyImageFile(file);
+        sourceCanvas = res.sourceCanvas;
+        workCanvas = res.workCanvas;
         pendingImageDataUrl = res.dataUrl;
         pendingImageEl = res.imageEl;
+        wandMode = false;
+        wandUndoStack = [];
+        bgMode = res.autoBgRemoved ? 'autoCutout' : 'original';
+        if (aiProgressEl) aiProgressEl.textContent = '';
         updatePreview();
-        const resizeMsg = res.resized
-          ? `(${res.origW}×${res.origH} → ${ENEMY_IMAGE_EXPORT_SIZE}×${ENEMY_IMAGE_EXPORT_SIZE} 자동 맞춤)`
-          : `(${ENEMY_IMAGE_EXPORT_SIZE}×${ENEMY_IMAGE_EXPORT_SIZE})`;
-        this.showToast(`🖼️ 그림 불러오기 완료 ${resizeMsg}! 저장 버튼을 눌러 게임에 적용하세요.`);
+
+        if (res.autoBgRemoved) {
+          this.showToast('✂️ 사각형 배경을 자동 제거했습니다! 남은 배경은 클릭 지우개·AI 누끼로 정리하세요.');
+        } else {
+          const resizeMsg = res.resized
+            ? `(${res.origW}×${res.origH} → ${ENEMY_IMAGE_EXPORT_SIZE}×${ENEMY_IMAGE_EXPORT_SIZE} 자동 맞춤)`
+            : `(${ENEMY_IMAGE_EXPORT_SIZE}×${ENEMY_IMAGE_EXPORT_SIZE})`;
+          this.showToast(`🖼️ 투명 PNG 불러오기 완료 ${resizeMsg}! 저장 버튼을 눌러 적용하세요.`);
+        }
       } catch (err) {
         this.showToast(`⚠️ ${err && err.message ? err.message : '그림 파일을 불러올 수 없습니다.'}`);
       }
