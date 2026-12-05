@@ -513,6 +513,96 @@ const CONFIG = {
     bossBpm: 148,
     calmBpm: 88,
     minHitSfxIntervalMs: 65
+  },
+
+  LORE: {
+    storyTitle: '📜 아르카디아 왕국 수호전 - 배경 스토리',
+    storyText:
+      '평화롭던 아르카디아 왕국을 수호하던 고대의 봉인이 100년 만에 깨어났습니다. 심연의 마왕 발록과 5대 군주 보스들이 10개 대륙의 차원문을 열어 왕국의 최후 보루인 「수호 성문」을 향해 총공세를 개시했습니다. 당신은 왕국 수호기사단장으로서 기사·전사·궁수·성직자 4직업 영웅을 전략적으로 배치하고 육성해, 총 100단계의 침공을 막아내야 합니다!',
+    heroGuides: {
+      knight: {
+        title: '성기사단 선봉장 · 기사',
+        bio: '왕국 최전선에서 대형 카이트 방패로 아군을 지키는 철벽 수호자입니다.',
+        mechanics:
+          '높은 체력·방어력과 기본 저지 수 3을 보유해 적의 진군을 차단하고, 같은 라인 후방의 궁수·성직자를 향해 날아오는 적 원거리 투사체를 몸으로 대신 받아냅니다.',
+        growth: '15레벨마다 기본 저지 수 +1 (최대 9명 저지) · 25/50/75레벨 갑주·마법진·빛의 날개 진화'
+      },
+      warrior: {
+        title: '진홍의 대검객 · 전사',
+        bio: '거대한 양손 대검으로 중장갑 적의 방어선을 단숨에 분쇄하는 근접 파괴자입니다.',
+        mechanics:
+          '기사 바로 뒤 칸에서도 기사 앞에 막힌 적을 함께 타격하는 넓은 근접 사거리(152)와 동시 다중 참격(기본 2명), 그리고 적 방어력 35% 관통 능력을 갖춰 골렘·중갑병 처치에 필수적입니다.',
+        growth: '20레벨마다 동시 참격 대상 +1 (최대 6명) · 25/50/75레벨 대검·오라·날개 진화'
+      },
+      archer: {
+        title: '에메랄드 엘프 명사수 · 궁수',
+        bio: '날카로운 시력으로 치명적인 화살을 쏘아 적의 약점을 꿰뚫는 원거리 저격수입니다.',
+        mechanics:
+          '높은 치명타율과 긴 사거리(340)로 후열에서 핵심 화력을 지원합니다. 체력이 낮은 유리대포이며 중장갑 적의 원거리 저항(🛡️) 영향을 받으므로 반드시 기사·전사와 함께 편성해야 합니다.',
+        growth: '레벨업 시 사거리·치명타 확률 지속 상승 · 25/50/75레벨 황금궁·오라·날개 진화'
+      },
+      cleric: {
+        title: '성소의 축복 대신관 · 성직자',
+        bio: '신성한 빛으로 쓰러져가는 전열을 일으켜 세우고 파티의 전투력을 끌어올리는 치유사입니다.',
+        mechanics:
+          '사거리 내 체력 비율이 가장 낮은 아군을 자동으로 우선 치유하며, 주변 아군이 모두 최대 체력일 때는 방어력 20%를 관통하는 신성 탄환으로 적을 지원 사격합니다.',
+        growth: '30/60/90레벨 달성 시 동시 치유 대상 +1명 증가 (최대 4명 동시 회복) · 외형 진화'
+      }
+    },
+    enemyGuides: {
+      goblin: {
+        role: '고속 돌격병',
+        desc: '빠른 이동속도로 떼 지어 몰려오는 척후병입니다. 전열 저지가 비어있으면 순식간에 후열 궁수를 덮칩니다.'
+      },
+      orc: {
+        role: '근접 보병 · 원거리저항 22%',
+        desc: '튼튼한 체력과 원거리 피해 저항을 지닌 주력 전사입니다. 기사 저지 + 전사 참격으로 처리하세요.'
+      },
+      skeleton: {
+        role: '전진 원거리 저격수',
+        desc: '사거리 315에서 아군을 저격하며 천천히 전진(Attack-Move)합니다. 전열 기사로 화살을 받아내야 후열이 안전합니다.'
+      },
+      bat: {
+        role: '초고속 기습 유닛',
+        desc: '매우 빠른 속도로 날아와 전열 저지 수를 순식간에 채우는 교란 몬스터입니다. 궁수 화살 폭우나 전사 광역딜이 효과적입니다.'
+      },
+      golem: {
+        role: '중장갑 탱커 · 원거리저항 45%',
+        desc: '저지 수 2를 차지하고 화살 피해를 45% 경감합니다. 방어 관통 근접딜을 가진 전사 배치와 대지 분쇄 스킬이 핵심입니다.'
+      },
+      darkmage: {
+        role: '장거리 마법 포격',
+        desc: '사거리 340에서 높은 마법 피해를 퍼부으며 전진합니다. 성직자 치유와 빠른 집중 화력으로 제압해야 합니다.'
+      },
+      berserker: {
+        role: '고화력 돌격 광전사',
+        desc: '빠른 속도와 매서운 공격력으로 전열 기사를 강하게 압박합니다. 기사의 [1] 절대 방벽 타이밍이 중요합니다.'
+      },
+      ironknight: {
+        role: '철벽 중갑병 · 원거리저항 55%',
+        desc: '높은 방어력(28+)과 대형 방패로 원거리 공격을 55% 막아냅니다. 전사의 방어 관통 참격으로 뚫어내세요.'
+      },
+      boss_troll: {
+        role: '1장 보스 · 재생 & 포효',
+        desc: '주기적으로 최대 체력 8%를 자가 회복하고 주변 전열에 충격파를 날립니다. 전사 [2] 대지 분쇄 기절로 딜타임을 여세요.'
+      },
+      boss_lich: {
+        role: '2장 보스 · 원거리 사령 소환',
+        desc: '원거리 암흑구 공격과 함께 주변 적군을 치유하고 해골·박쥐를 즉시 소환합니다. 소환 직후 광역 스킬로 정리하세요.'
+      },
+      boss_ifrit: {
+        role: '3장 보스 · 대구경 업화 폭발',
+        desc: '넓은 반경(225)에 강력한 화염 폭발을 일으킵니다. 성직자 [4] 천상의 축복으로 전군 체력을 관리하세요.'
+      },
+      boss_dragon: {
+        role: '4장 보스 · 장거리 심연 브레스',
+        desc: '원거리 포격과 반경 250의 냉기·암흑 브레스를 뿜는 고룡입니다. 4직업 완전체 시너지와 분산 배치가 유리합니다.'
+      },
+      boss_balrog: {
+        role: '최종 대군주 · 종말 & 운석 낙하',
+        desc: '저지 수 4가 필요하며 광역 충격파와 후열 영웅 머리 위 암흑 운석(3발)을 떨어뜨립니다. 모든 액티브 스킬을 연계해 격파하세요.'
+      }
+    }
   }
 };
 
@@ -971,6 +1061,7 @@ class DefendersGame {
       goldText: document.getElementById('goldText'),
       unitCountText: document.getElementById('unitCountText'),
       synergyList: document.getElementById('synergyList'),
+      menuBtn: document.getElementById('menuBtn'),
       soundBtn: document.getElementById('soundBtn'),
       speedBtn: document.getElementById('speedBtn'),
       pauseBtn: document.getElementById('pauseBtn'),
@@ -986,6 +1077,11 @@ class DefendersGame {
       upgradeList: document.getElementById('upgradeList'),
       inspectFieldBtn: document.getElementById('inspectFieldBtn'),
       nextWaveBtn: document.getElementById('nextWaveBtn'),
+      gameMenuModal: document.getElementById('gameMenuModal'),
+      menuTabs: document.getElementById('menuTabs'),
+      menuTabContent: document.getElementById('menuTabContent'),
+      menuTopCloseBtn: document.getElementById('menuTopCloseBtn'),
+      closeMenuBtn: document.getElementById('closeMenuBtn'),
       gameEndModal: document.getElementById('gameEndModal'),
       endTitle: document.getElementById('endTitle'),
       endSummary: document.getElementById('endSummary'),
@@ -1001,13 +1097,17 @@ class DefendersGame {
     this.dpr = 1;
     this.lastTapHeroId = null;
     this.lastTapTime = 0;
+    this.menuOpen = false;
+    this.activeMenuTab = 'story';
+    this.pausedBeforeMenu = false;
+    this.hasStartedBattle = false;
     this.sound = new SoundManager();
 
     this.resetState();
     this.bindEvents();
     this.syncSoundButton();
     this.handleViewportScale();
-    this.showToast('영웅 선택 후 타일 터치로 배치하세요! (카드 연속 2회 터치: 자동 배치)');
+    this.openGameMenu('story', true);
 
     requestAnimationFrame((ts) => this.gameLoop(ts));
   }
@@ -1057,6 +1157,15 @@ class DefendersGame {
     this.dom.upgradeModal.classList.add('hidden');
     this.dom.gameEndModal.classList.add('hidden');
     this.dom.resumeUpgradeModalBtn.classList.add('hidden');
+    if (this.dom.gameMenuModal) {
+      this.dom.gameMenuModal.classList.add('hidden');
+    }
+    this.menuOpen = false;
+    this.pausedBeforeMenu = false;
+    this.dom.pauseBtn.textContent = '⏸ 정지';
+    this.dom.pauseBtn.classList.remove('active-toggle');
+    this.dom.speedBtn.textContent = '⏩ 1x';
+    this.dom.speedBtn.classList.remove('active-toggle');
 
     this.startWave(0);
     this.renderStaticUI();
@@ -1079,6 +1188,31 @@ class DefendersGame {
     window.addEventListener('touchstart', unlockAudio, { passive: true });
     window.addEventListener('mousedown', unlockAudio, { passive: true });
     window.addEventListener('keydown', unlockAudio);
+
+    if (this.dom.menuBtn) {
+      this.dom.menuBtn.addEventListener('click', () => {
+        if (this.menuOpen) {
+          this.closeGameMenu();
+        } else {
+          this.openGameMenu(this.activeMenuTab, false);
+        }
+      });
+    }
+
+    if (this.dom.menuTopCloseBtn) {
+      this.dom.menuTopCloseBtn.addEventListener('click', () => this.closeGameMenu());
+    }
+    if (this.dom.closeMenuBtn) {
+      this.dom.closeMenuBtn.addEventListener('click', () => this.closeGameMenu());
+    }
+    if (this.dom.menuTabs) {
+      this.dom.menuTabs.addEventListener('click', (e) => {
+        const btn = e.target && e.target.closest ? e.target.closest('.menu-tab-btn') : null;
+        if (!btn || !btn.dataset.tab) return;
+        this.activeMenuTab = btn.dataset.tab;
+        this.renderMenuTab(this.activeMenuTab);
+      });
+    }
 
     this.dom.soundBtn.addEventListener('click', () => {
       const muted = this.sound.toggleMute();
@@ -1175,11 +1309,22 @@ class DefendersGame {
           e.preventDefault();
           this.togglePause();
         }
+      } else if (e.key === 'h' || e.key === 'H') {
+        e.preventDefault();
+        if (this.menuOpen) {
+          this.closeGameMenu();
+        } else {
+          this.openGameMenu(this.activeMenuTab, false);
+        }
       } else if (e.key === 'm' || e.key === 'M') {
         const muted = this.sound.toggleMute();
         this.syncSoundButton();
         this.showToast(muted ? '🔇 사운드 음소거' : '🔊 사운드 켜짐');
       } else if (e.key === 'Escape') {
+        if (this.menuOpen) {
+          this.closeGameMenu();
+          return;
+        }
         this.retreatMode = false;
         this.selectedHeroId = null;
         this.updateDynamicUI();
@@ -1239,6 +1384,287 @@ class DefendersGame {
     this.paused = !this.paused;
     this.dom.pauseBtn.textContent = this.paused ? '▶ 계속' : '⏸ 정지';
     this.dom.pauseBtn.classList.toggle('active-toggle', this.paused);
+  }
+
+  /**
+   * ============================================================================
+   * 게임 메뉴 (스토리 · 기본정보 · 영웅/몬스터 도감)
+   * ============================================================================
+   */
+  openGameMenu(tab = 'story', isInitialLaunch = false) {
+    if (!this.dom.gameMenuModal) return;
+    if (!this.menuOpen) {
+      this.pausedBeforeMenu = this.paused;
+    }
+    this.menuOpen = true;
+    this.paused = true;
+    this.dom.pauseBtn.textContent = '▶ 계속';
+    this.dom.pauseBtn.classList.add('active-toggle');
+
+    this.activeMenuTab = tab;
+    if (this.dom.closeMenuBtn) {
+      this.dom.closeMenuBtn.textContent =
+        isInitialLaunch && !this.hasStartedBattle ? '⚔️ 게임 시작하기 (출격!)' : '⚔️ 전장으로 돌아가기';
+    }
+    this.renderMenuTab(tab);
+    this.dom.gameMenuModal.classList.remove('hidden');
+  }
+
+  closeGameMenu() {
+    if (!this.menuOpen || !this.dom.gameMenuModal) return;
+    this.menuOpen = false;
+    this.dom.gameMenuModal.classList.add('hidden');
+
+    if (!this.hasStartedBattle) {
+      this.hasStartedBattle = true;
+      this.paused = false;
+      this.showToast('영웅 선택 후 타일 터치로 배치하세요! (카드 연속 2회 터치: 자동 배치)');
+    } else {
+      this.paused = this.pausedBeforeMenu;
+    }
+    this.dom.pauseBtn.textContent = this.paused ? '▶ 계속' : '⏸ 정지';
+    this.dom.pauseBtn.classList.toggle('active-toggle', this.paused);
+  }
+
+  renderMenuTab(tab) {
+    if (!this.dom.menuTabContent || !this.dom.menuTabs) return;
+
+    for (const btn of this.dom.menuTabs.children) {
+      btn.classList.toggle('active', btn.dataset.tab === tab);
+    }
+
+    const container = this.dom.menuTabContent;
+    container.innerHTML = '';
+
+    if (tab === 'story') {
+      const chaptersHtml = CONFIG.CHAPTERS.map(
+        (ch) => `
+          <div class="chapter-chip">
+            <b>${ch.chapter}장 (${(ch.chapter - 1) * 10 + 1}~${ch.chapter * 10}단계)</b>
+            <span>${ch.name}</span>
+          </div>
+        `
+      ).join('');
+
+      container.innerHTML = `
+        <div class="story-banner">
+          <h3>${CONFIG.LORE.storyTitle}</h3>
+          <p>${CONFIG.LORE.storyText}</p>
+        </div>
+
+        <div class="info-two-col">
+          <div class="info-panel">
+            <h4>🎮 기본 조작 및 배치 가이드</h4>
+            <ul class="info-list">
+              <li><strong>영웅 소환:</strong> 하단 직업 카드를 선택 후 전장 타일(3라인 × 6열)을 클릭/터치하면 코스트를 소모해 배치됩니다.</li>
+              <li><strong>빠른 자동 배치:</strong> 영웅 카드를 연속 2회 터치(더블클릭)하면 직업 추천 열의 빈 칸에 자동 배치됩니다.</li>
+              <li><strong>퇴각 및 재배치:</strong> 배치된 영웅을 우클릭하거나 [🔄 퇴각 모드]로 클릭하면 소환 코스트의 50%를 환급받습니다.</li>
+              <li><strong>단축키 안내:</strong> <strong>1~4</strong> 액티브 스킬 · <strong>Space</strong> 일시정지 · <strong>M</strong> 사운드 음소거 · <strong>H</strong> 게임 메뉴 · <strong>ESC</strong> 취소</li>
+            </ul>
+          </div>
+
+          <div class="info-panel">
+            <h4>🧠 핵심 전략 &amp; 상성 공략</h4>
+            <ul class="info-list">
+              <li><strong>전열·후열 조합 필수:</strong> 오크·골렘·흑철 중갑병·보스는 <strong>원거리 화살 저항(🛡️ 22~55%)</strong>을 지녀 궁수 단독으로는 돌파당합니다.</li>
+              <li><strong>전사 방어 관통:</strong> 전사는 적 방어력 35%를 관통하는 근접 다중 참격을 가해 중장갑 적을 빠르게 제압합니다.</li>
+              <li><strong>성직자 &amp; 기사 연계:</strong> 전열 기사가 적의 돌격과 원거리 저격을 받아내고, 후열 성직자가 체력을 유지해야 합니다.</li>
+              <li><strong>100레벨 성장 &amp; 진화:</strong> 웨이브 클리어 골드로 Lv.100까지 강화하며 25/50/75레벨마다 영웅 외형이 진화합니다.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="info-panel">
+          <h4>🗺️ 10장 · 100단계 캠페인 로드맵 (매 5단계 중간보스 · 10단계 대보스)</h4>
+          <div class="chapter-roadmap">${chaptersHtml}</div>
+        </div>
+      `;
+    } else if (tab === 'heroes') {
+      const grid = document.createElement('div');
+      grid.className = 'guide-hero-grid';
+
+      for (const heroId of HERO_ORDER) {
+        const cfg = CONFIG.HEROES[heroId];
+        const guide = CONFIG.LORE.heroGuides[heroId];
+        const skill = CONFIG.SKILLS.find((s) => s.heroId === heroId);
+        const stats = this.computeHeroBaseStats(heroId);
+        const curLv = this.levels[heroId];
+
+        const card = document.createElement('div');
+        card.className = 'guide-hero-card';
+        const specialChip =
+          heroId === 'cleric'
+            ? `✨ 치유 ${stats.heal} (${stats.healTargets}인)`
+            : heroId === 'warrior'
+              ? `⚔️ 공 ${stats.atk} · 관통 ${Math.round(cfg.armorPierce * 100)}%`
+              : heroId === 'archer'
+                ? `🏹 공 ${stats.atk} · 치명 ${Math.round(stats.critChance * 100)}%`
+                : `🛡️ 방어 ${stats.def} · 저지 ${stats.blockCount}`;
+
+        card.innerHTML = `
+          <div class="portrait-frame">
+            <canvas class="portrait-canvas" width="82" height="82"></canvas>
+          </div>
+          <div class="guide-hero-body">
+            <div class="guide-hero-head">
+              <span class="guide-hero-title">${cfg.emoji} ${guide.title} <small style="color:#fde047;">Lv.${curLv}</small></span>
+              <span class="guide-role-pill">${cfg.role} · 💧${cfg.cost}</span>
+            </div>
+            <div class="guide-stat-chips">
+              <span class="guide-chip">❤️ HP ${stats.maxHp}</span>
+              <span class="guide-chip">${specialChip}</span>
+              <span class="guide-chip">🎯 사거리 ${stats.range}</span>
+            </div>
+            <p class="guide-desc-text"><strong>[배경]</strong> ${guide.bio}<br /><strong>[전투 기능]</strong> ${guide.mechanics}</p>
+            <div class="guide-skill-box">
+              <strong>[${skill.key}] ${skill.icon} ${skill.name}</strong> (쿨타임 ${skill.cooldown}초)<br />
+              ${skill.desc}
+            </div>
+            <div class="guide-perk-text">⭐ 성장 특전: ${guide.growth}</div>
+          </div>
+        `;
+        const pCanvas = card.querySelector('.portrait-canvas');
+        this.renderHeroPortrait(pCanvas, heroId);
+        grid.appendChild(card);
+      }
+
+      container.appendChild(grid);
+    } else if (tab === 'synergy') {
+      const synTitle = document.createElement('div');
+      synTitle.className = 'bestiary-section-title';
+      synTitle.textContent = '✨ 5종 파티 직업 조합 시너지 (전장에 해당 직업 동시 배치 시 자동 발동)';
+      container.appendChild(synTitle);
+
+      const synGrid = document.createElement('div');
+      synGrid.className = 'synergy-guide-grid';
+      for (const syn of CONFIG.SYNERGIES) {
+        const isActive = this.activeSynergies.has(syn.id);
+        const reqNames = syn.required.map((id) => `${CONFIG.HEROES[id].emoji}${CONFIG.HEROES[id].name}`).join(' + ');
+        const card = document.createElement('div');
+        card.className = `synergy-guide-card${isActive ? ' is-active' : ''}`;
+        card.innerHTML = `
+          <div class="synergy-guide-top">
+            <span>${syn.name}</span>
+            <span class="synergy-status-tag">${isActive ? '발동 중' : '미발동'}</span>
+          </div>
+          <div class="guide-desc-text"><strong>필요 조합:</strong> ${reqNames}</div>
+          <div class="guide-desc-text">${syn.desc}</div>
+        `;
+        synGrid.appendChild(card);
+      }
+      container.appendChild(synGrid);
+
+      const growthPanel = document.createElement('div');
+      growthPanel.className = 'info-panel';
+      growthPanel.innerHTML = `
+        <h4>🏰 성벽 증축 · 100레벨 육성 및 외형 진화 안내</h4>
+        <ul class="info-list">
+          <li><strong>영웅 외형 진화 단계:</strong> Lv.1 기본 무장 → <strong>Lv.25 실버 무장 강화</strong> → <strong>Lv.50 황금 장식 &amp; 발밑 룬 마법진</strong> → <strong>Lv.75~100 신화 빛의 날개</strong></li>
+          <li><strong>성벽 증축 혜택:</strong> 레벨업마다 성문 최대 내구도 대폭 증가, 즉시 42% 수리, 최대 코스트 한도 +2(최대 248), 코스트 자연 회복 가속</li>
+          <li><strong>최대 파티원 확장:</strong> 성벽 10레벨마다 배치 가능 인원이 +1명 늘어나 기본 10명에서 <strong>최대 18명(전장 전 타일 배치)</strong>까지 확장됩니다.</li>
+          <li><strong>편의 기능:</strong> 정비 모달에서 <strong>[+5] 연속 강화</strong>를 지원하며, 상단 HUD에서 <strong>1x / 2x / 3x 배속</strong> 전환이 가능합니다.</li>
+        </ul>
+      `;
+      container.appendChild(growthPanel);
+    } else if (tab === 'enemies') {
+      const normalTitle = document.createElement('div');
+      normalTitle.className = 'bestiary-section-title';
+      normalTitle.textContent = '👾 일반 · 정예 몬스터 도감 (8종)';
+      container.appendChild(normalTitle);
+
+      const normalGrid = document.createElement('div');
+      normalGrid.className = 'bestiary-grid';
+
+      const bossTitle = document.createElement('div');
+      bossTitle.className = 'bestiary-section-title';
+      bossTitle.textContent = '👑 5대 군주 보스 도감 (매 5단계 중간보스 · 10단계 대보스)';
+
+      const bossGrid = document.createElement('div');
+      bossGrid.className = 'bestiary-grid';
+
+      for (const enemyCfg of Object.values(CONFIG.ENEMIES)) {
+        const gInfo = CONFIG.LORE.enemyGuides[enemyCfg.id] || { role: '몬스터', desc: '' };
+        const card = document.createElement('div');
+        card.className = `bestiary-card${enemyCfg.isBoss ? ' boss-card' : ''}`;
+        const resistBadge =
+          enemyCfg.rangedResist > 0 ? `🛡️원거리저항 ${Math.round(enemyCfg.rangedResist * 100)}%` : '🏹원거리 취약';
+
+        card.innerHTML = `
+          <div class="bestiary-portrait">
+            <canvas class="bestiary-canvas" width="68" height="68"></canvas>
+          </div>
+          <div class="bestiary-info">
+            <div class="bestiary-name-row">
+              <span class="bestiary-name">${enemyCfg.emoji} ${enemyCfg.name}</span>
+              <span class="bestiary-tag">${gInfo.role}</span>
+            </div>
+            <div class="guide-stat-chips">
+              <span class="guide-chip">❤️ 기본HP ${enemyCfg.maxHp}</span>
+              <span class="guide-chip">⚔️ 공 ${enemyCfg.atk}</span>
+              <span class="guide-chip">🧱 저지소모 ${enemyCfg.blockWeight}</span>
+              <span class="guide-chip">${resistBadge}</span>
+            </div>
+            <p class="bestiary-desc">${gInfo.desc}</p>
+          </div>
+        `;
+        const eCanvas = card.querySelector('.bestiary-canvas');
+        this.renderEnemyPortrait(eCanvas, enemyCfg);
+        if (enemyCfg.isBoss) {
+          bossGrid.appendChild(card);
+        } else {
+          normalGrid.appendChild(card);
+        }
+      }
+
+      container.appendChild(normalGrid);
+      container.appendChild(bossTitle);
+      container.appendChild(bossGrid);
+    }
+  }
+
+  renderHeroPortrait(canvas, heroType) {
+    if (!canvas) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const size = 82;
+    canvas.width = size * dpr;
+    canvas.height = size * dpr;
+    const pctx = canvas.getContext('2d');
+    if (!pctx) return;
+
+    pctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    pctx.clearRect(0, 0, size, size);
+    pctx.save();
+    pctx.translate(size * 0.48, size * 0.57);
+    pctx.scale(1.42, 1.42);
+    const heroLv = this.levels[heroType] || 1;
+    const tier = Math.min(3, Math.floor((heroLv - 1) / 25));
+    this.drawHeroBody(pctx, { uid: 7, type: heroType, shieldBuffTimer: 0 }, tier, 1.2, 0, false);
+    pctx.restore();
+  }
+
+  renderEnemyPortrait(canvas, enemyCfg) {
+    if (!canvas) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const size = 68;
+    canvas.width = size * dpr;
+    canvas.height = size * dpr;
+    const pctx = canvas.getContext('2d');
+    if (!pctx) return;
+
+    pctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    pctx.clearRect(0, 0, size, size);
+    pctx.save();
+    pctx.translate(size * 0.52, size * 0.58);
+    const scale = enemyCfg.isBoss ? 1.06 : 1.22;
+    pctx.scale(scale, scale);
+    this.drawEnemyBody(
+      pctx,
+      { uid: 3, type: enemyCfg.id, color: enemyCfg.color, isBoss: Boolean(enemyCfg.isBoss) },
+      1.2,
+      0,
+      0
+    );
+    pctx.restore();
   }
 
   showToast(msg) {
@@ -3008,7 +3434,30 @@ class DefendersGame {
     ctx.save();
     ctx.translate(hx + swing * 4.5 * uScale, hy + bob * uScale);
     ctx.scale(uScale, uScale);
+    this.drawHeroBody(ctx, hero, tier, nowSec, swing, blinking);
+    ctx.restore();
 
+    // 3. 체력 바 & 저지 현황 배지
+    const barW = Math.min(CONFIG.CANVAS.colWidth * sx - 4, Math.max(26, 46 * uScale));
+    const barH = Math.max(4, Math.round(6 * uScale));
+    const bx = hx - barW * 0.5;
+    const by = hy - hr - barH - 7 * uScale;
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(bx, by, barW, barH);
+    ctx.fillStyle = tier >= 3 ? '#facc15' : '#22c55e';
+    ctx.fillRect(bx, by, barW * clamp(hero.hp / hero.maxHp, 0, 1), barH);
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(bx, by, barW, barH);
+
+    const load = this.getHeroCurrentBlockLoad(hero.uid);
+    const cap = this.getHeroBlockCapacity(hero);
+    ctx.font = `bold ${Math.max(8.5, Math.round(10 * uScale))}px "Malgun Gothic", sans-serif`;
+    ctx.fillStyle = load >= cap ? '#fca5a5' : '#cbd5e1';
+    ctx.fillText(vw < 560 ? `${load}/${cap}` : `저지 ${load}/${cap}`, hx, hy + hr + 10 * uScale);
+  }
+
+  drawHeroBody(ctx, hero, tier, nowSec, swing, blinking) {
     // 신화 티어(Lv.75+) 깃털 빛의 날개
     if (tier >= 3) {
       const wingWave = Math.sin(nowSec * 5 + hero.uid) * 2.5;
@@ -3510,27 +3959,6 @@ class DefendersGame {
       ctx.fill();
       ctx.restore();
     }
-
-    ctx.restore();
-
-    // 3. 체력 바 & 저지 현황 배지
-    const barW = Math.min(CONFIG.CANVAS.colWidth * sx - 4, Math.max(26, 46 * uScale));
-    const barH = Math.max(4, Math.round(6 * uScale));
-    const bx = hx - barW * 0.5;
-    const by = hy - hr - barH - 7 * uScale;
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(bx, by, barW, barH);
-    ctx.fillStyle = tier >= 3 ? '#facc15' : '#22c55e';
-    ctx.fillRect(bx, by, barW * clamp(hero.hp / hero.maxHp, 0, 1), barH);
-    ctx.strokeStyle = '#334155';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(bx, by, barW, barH);
-
-    const load = this.getHeroCurrentBlockLoad(hero.uid);
-    const cap = this.getHeroBlockCapacity(hero);
-    ctx.font = `bold ${Math.max(8.5, Math.round(10 * uScale))}px "Malgun Gothic", sans-serif`;
-    ctx.fillStyle = load >= cap ? '#fca5a5' : '#cbd5e1';
-    ctx.fillText(vw < 560 ? `${load}/${cap}` : `저지 ${load}/${cap}`, hx, hy + hr + 10 * uScale);
   }
 
   renderEnemy(ctx, enemy, sx, sy, uScale) {
@@ -3571,7 +3999,27 @@ class DefendersGame {
     ctx.save();
     ctx.translate(ex - swing * 4.5 * uScale, ey - Math.abs(stride) * 0.65 * uScale);
     ctx.scale(uScale * unitRatio, uScale * unitRatio);
+    this.drawEnemyBody(ctx, enemy, nowSec, stride, swing);
+    ctx.restore();
 
+    if (enemy.stunTimer > 0) {
+      ctx.font = `${Math.max(11, Math.round(14 * uScale))}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText('💫', ex, ey - er - 14 * uScale);
+    }
+
+    // 3. 체력 바
+    const barW = Math.max(24 * uScale, er * 2);
+    const barH = Math.max(3.5, (enemy.isBoss ? 8 : 5) * uScale);
+    const bx = ex - barW * 0.5;
+    const by = ey - er - barH - 6 * uScale;
+    ctx.fillStyle = '#090d16';
+    ctx.fillRect(bx, by, barW, barH);
+    ctx.fillStyle = enemy.isBoss ? enemy.color : '#ef4444';
+    ctx.fillRect(bx, by, barW * clamp(enemy.hp / enemy.maxHp, 0, 1), barH);
+  }
+
+  drawEnemyBody(ctx, enemy, nowSec, stride, swing) {
     if (enemy.type === 'bat') {
       const flap = Math.sin(nowSec * 19 + enemy.uid) * 10.5;
       const wingGrad = ctx.createLinearGradient(-22, -12, 22, 8);
@@ -3971,24 +4419,6 @@ class DefendersGame {
       ctx.stroke();
       ctx.restore();
     }
-
-    ctx.restore();
-
-    if (enemy.stunTimer > 0) {
-      ctx.font = `${Math.max(11, Math.round(14 * uScale))}px sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.fillText('💫', ex, ey - er - 14 * uScale);
-    }
-
-    // 3. 체력 바
-    const barW = Math.max(24 * uScale, er * 2);
-    const barH = Math.max(3.5, (enemy.isBoss ? 8 : 5) * uScale);
-    const bx = ex - barW * 0.5;
-    const by = ey - er - barH - 6 * uScale;
-    ctx.fillStyle = '#090d16';
-    ctx.fillRect(bx, by, barW, barH);
-    ctx.fillStyle = enemy.isBoss ? enemy.color : '#ef4444';
-    ctx.fillRect(bx, by, barW * clamp(enemy.hp / enemy.maxHp, 0, 1), barH);
   }
 
   renderEffects(ctx, sx, sy, uScale) {

@@ -46,6 +46,7 @@
       </div>
 
       <div class="hud-group control-box">
+        <button id="menuBtn" class="hud-btn menu-highlight-btn" type="button" title="게임 스토리 · 영웅/몬스터 도감 메뉴 (단축키 H)">📖 메뉴</button>
         <button id="soundBtn" class="hud-btn" type="button" title="사운드 켜기/끄기 (단축키 M)">🔊</button>
         <button id="speedBtn" class="hud-btn" type="button" title="게임 속도 전환">⏩ 1x</button>
         <button id="pauseBtn" class="hud-btn" type="button" title="일시정지 (Space)">⏸ 정지</button>
@@ -97,6 +98,33 @@
         <div class="modal-footer">
           <button id="inspectFieldBtn" class="secondary-btn" type="button">🔍 전장 배치 정비하기</button>
           <button id="nextWaveBtn" class="primary-btn" type="button">⚔️ 다음 웨이브 출격!</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 게임 메뉴 (스토리 · 기본정보 · 영웅/몬스터 도감) 모달 -->
+    <div id="gameMenuModal" class="modal-backdrop hidden">
+      <div class="modal-card menu-modal-card">
+        <div class="menu-top-bar">
+          <div>
+            <h2 class="menu-main-title">🏰 DEFENDERS 1 : 왕국 수호전</h2>
+            <p class="menu-main-sub">파티 육성 + 라인 디펜스 RPG · 10장 100단계 대장정 &amp; Lv.100 진화</p>
+          </div>
+          <button id="menuTopCloseBtn" class="hud-btn" type="button" title="닫기 (ESC)">✕</button>
+        </div>
+
+        <nav id="menuTabs" class="menu-tabs" aria-label="게임 메뉴 탭">
+          <button class="menu-tab-btn active" type="button" data-tab="story">📜 스토리 · 기본정보</button>
+          <button class="menu-tab-btn" type="button" data-tab="heroes">⚔️ 영웅 캐릭터 도감</button>
+          <button class="menu-tab-btn" type="button" data-tab="synergy">✨ 시너지 · 육성 시스템</button>
+          <button class="menu-tab-btn" type="button" data-tab="enemies">🐉 몬스터 · 보스 도감</button>
+        </nav>
+
+        <div id="menuTabContent" class="menu-tab-content"></div>
+
+        <div class="modal-footer menu-footer">
+          <span class="menu-footer-tip">💡 전투 중에도 상단 [📖 메뉴] 버튼 또는 H 키로 언제든 다시 열 수 있습니다.</span>
+          <button id="closeMenuBtn" class="primary-btn" type="button">⚔️ 전장으로 출격하기!</button>
         </div>
       </div>
     </div>
