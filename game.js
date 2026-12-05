@@ -31,9 +31,12 @@ const CONFIG = {
 
   BASE: {
     initialMaxHp: 500,
-    upgradeHpBonus: 150,
-    upgradeHealAmount: 220,
-    upgradeCostRegenBonus: 0.22
+    upgradeHpBonus: 160,
+    upgradeHealAmount: 240,
+    upgradeCostRegenBonus: 0.22,
+    upgradeMaxCostBonus: 5,
+    unitCapStepLevels: 3,
+    maxExtraUnits: 4
   },
 
   HEROES: {
@@ -205,15 +208,15 @@ const CONFIG = {
   ],
 
   UPGRADES: {
-    maxLevel: 6,
+    maxLevel: 15,
     heroBaseCost: 75,
-    heroCostStep: 45,
-    hpGrowthPerLv: 0.18,
-    atkGrowthPerLv: 0.18,
-    healGrowthPerLv: 0.2,
-    defGrowthPerLv: 2,
+    heroCostStep: 42,
+    hpGrowthPerLv: 0.2,
+    atkGrowthPerLv: 0.2,
+    healGrowthPerLv: 0.22,
+    defGrowthPerLv: 2.5,
     baseUpgradeCost: 80,
-    baseCostStep: 50
+    baseCostStep: 48
   },
 
   ENEMIES: {
@@ -268,6 +271,23 @@ const CONFIG = {
       goldReward: 16,
       costReward: 1.5
     },
+    bat: {
+      id: 'bat',
+      name: '그림자 박쥐',
+      emoji: '🦇',
+      color: '#38bdf8',
+      radius: 15,
+      maxHp: 135,
+      atk: 24,
+      def: 1,
+      speed: 86,
+      range: 26,
+      attackInterval: 0.85,
+      blockWeight: 1,
+      baseDamage: 28,
+      goldReward: 15,
+      costReward: 1.3
+    },
     golem: {
       id: 'golem',
       name: '암흑 골렘',
@@ -285,34 +305,158 @@ const CONFIG = {
       goldReward: 34,
       costReward: 2.8
     },
-    boss: {
-      id: 'boss',
-      name: '마왕 발록',
+    darkmage: {
+      id: 'darkmage',
+      name: '암흑 마도사',
+      emoji: '🧙',
+      color: '#c084fc',
+      radius: 19,
+      maxHp: 240,
+      atk: 42,
+      def: 4,
+      speed: 38,
+      range: 265,
+      attackInterval: 1.5,
+      blockWeight: 1,
+      baseDamage: 45,
+      goldReward: 26,
+      costReward: 2.0
+    },
+    berserker: {
+      id: 'berserker',
+      name: '혈투 광전사',
+      emoji: '🐗',
+      color: '#fb7185',
+      radius: 22,
+      maxHp: 420,
+      atk: 58,
+      def: 7,
+      speed: 64,
+      range: 32,
+      attackInterval: 0.95,
+      blockWeight: 1,
+      baseDamage: 55,
+      goldReward: 30,
+      costReward: 2.2
+    },
+    ironknight: {
+      id: 'ironknight',
+      name: '흑철 중갑병',
+      emoji: '🤖',
+      color: '#94a3b8',
+      radius: 25,
+      maxHp: 880,
+      atk: 56,
+      def: 22,
+      speed: 31,
+      range: 36,
+      attackInterval: 1.5,
+      blockWeight: 2,
+      baseDamage: 85,
+      goldReward: 42,
+      costReward: 3.0
+    },
+    boss_troll: {
+      id: 'boss_troll',
+      isBoss: true,
+      name: '트롤 군주 크로그',
+      emoji: '🧌',
+      color: '#10b981',
+      radius: 32,
+      maxHp: 1550,
+      atk: 52,
+      def: 10,
+      speed: 26,
+      range: 44,
+      attackInterval: 1.45,
+      skillType: 'roar',
+      skillInterval: 7.0,
+      skillRadius: 175,
+      skillDamage: 36,
+      selfHealRatio: 0.07,
+      blockWeight: 3,
+      baseDamage: 180,
+      goldReward: 160,
+      costReward: 6.0
+    },
+    boss_lich: {
+      id: 'boss_lich',
+      isBoss: true,
+      name: '사령왕 리치 로드',
+      emoji: '☠️',
+      color: '#8b5cf6',
+      radius: 32,
+      maxHp: 2150,
+      atk: 58,
+      def: 13,
+      speed: 24,
+      range: 235,
+      attackInterval: 1.4,
+      skillType: 'necromancy',
+      skillInterval: 8.0,
+      skillRadius: 230,
+      allyHealRatio: 0.12,
+      summonList: ['skeleton', 'bat'],
+      blockWeight: 3,
+      baseDamage: 220,
+      goldReward: 240,
+      costReward: 7.0
+    },
+    boss_ifrit: {
+      id: 'boss_ifrit',
+      isBoss: true,
+      name: '화염 거신 이프리트',
+      emoji: '🔥',
+      color: '#f97316',
+      radius: 34,
+      maxHp: 3100,
+      atk: 74,
+      def: 18,
+      speed: 25,
+      range: 48,
+      attackInterval: 1.45,
+      skillType: 'inferno',
+      skillInterval: 6.5,
+      skillRadius: 215,
+      skillDamage: 66,
+      blockWeight: 3,
+      baseDamage: 280,
+      goldReward: 340,
+      costReward: 8.0
+    },
+    boss_balrog: {
+      id: 'boss_balrog',
+      isBoss: true,
+      name: '심연의 마왕 발록',
       emoji: '🐉',
       color: '#dc2626',
-      radius: 34,
-      maxHp: 2600,
-      atk: 74,
-      def: 16,
-      speed: 24,
-      range: 48,
-      attackInterval: 1.5,
-      shockwaveInterval: 7.5,
-      shockwaveRadius: 190,
-      shockwaveDamage: 52,
-      blockWeight: 3,
-      baseDamage: 250,
-      goldReward: 150,
-      costReward: 6.0
+      radius: 36,
+      maxHp: 4500,
+      atk: 88,
+      def: 24,
+      speed: 23,
+      range: 52,
+      attackInterval: 1.4,
+      skillType: 'apocalypse',
+      skillInterval: 6.0,
+      skillRadius: 220,
+      skillDamage: 80,
+      meteorCount: 2,
+      meteorDamage: 72,
+      blockWeight: 4,
+      baseDamage: 400,
+      goldReward: 600,
+      costReward: 12.0
     }
   },
 
   WAVES: [
+    // ===== 1장: 변경 숲 침공 (Wave 1 ~ 5) =====
     {
       wave: 1,
-      title: '선발 정찰대 침공',
+      title: '1장 · 선발 정찰대 침공',
       spawnInterval: 1.85,
-      clearGold: 110,
+      clearGold: 105,
       enemies: [
         'goblin', 'goblin', 'goblin', 'orc', 'goblin',
         'orc', 'goblin', 'goblin', 'orc', 'goblin'
@@ -320,48 +464,241 @@ const CONFIG = {
     },
     {
       wave: 2,
-      title: '원거리 해골 부대 합류',
-      spawnInterval: 1.6,
-      clearGold: 145,
+      title: '1장 · 원거리 해골 부대 합류',
+      spawnInterval: 1.65,
+      clearGold: 125,
       enemies: [
         'goblin', 'orc', 'skeleton', 'goblin', 'orc',
         'skeleton', 'goblin', 'orc', 'skeleton', 'orc',
-        'goblin', 'skeleton', 'orc', 'orc'
+        'goblin', 'skeleton', 'orc'
       ]
     },
     {
       wave: 3,
-      title: '중장갑 골렘 돌파군',
-      spawnInterval: 1.5,
-      clearGold: 185,
+      title: '1장 · 숲의 중장갑 돌파군',
+      spawnInterval: 1.55,
+      clearGold: 150,
       enemies: [
         'orc', 'skeleton', 'goblin', 'golem', 'skeleton',
         'orc', 'goblin', 'orc', 'skeleton', 'golem',
-        'orc', 'skeleton', 'goblin', 'orc', 'golem', 'skeleton'
+        'orc', 'skeleton', 'goblin', 'orc'
       ]
     },
     {
       wave: 4,
-      title: '마왕군 총력 공세',
-      spawnInterval: 1.3,
-      clearGold: 235,
+      title: '1장 · 야수 군단 전초전',
+      spawnInterval: 1.45,
+      clearGold: 175,
       enemies: [
         'orc', 'skeleton', 'golem', 'goblin', 'skeleton',
         'orc', 'golem', 'skeleton', 'orc', 'goblin',
-        'golem', 'skeleton', 'orc', 'orc', 'golem',
-        'skeleton', 'orc', 'golem', 'skeleton', 'orc'
+        'golem', 'skeleton', 'orc', 'orc', 'golem'
       ]
     },
     {
       wave: 5,
-      title: '최종 결전 - 마왕 발록 강림',
-      spawnInterval: 1.25,
-      clearGold: 350,
+      isBossWave: true,
+      title: '⚠️ 1장 보스 · 트롤 군주 크로그',
+      spawnInterval: 1.4,
+      clearGold: 240,
       enemies: [
-        'orc', 'skeleton', 'golem', 'orc', 'skeleton',
-        'golem', 'goblin', 'skeleton', 'boss', 'skeleton',
-        'orc', 'golem', 'skeleton', 'orc', 'golem',
-        'skeleton', 'orc', 'skeleton'
+        'orc', 'skeleton', 'goblin', 'golem', 'skeleton',
+        'orc', 'boss_troll', 'skeleton', 'goblin', 'orc',
+        'golem', 'skeleton', 'orc', 'skeleton'
+      ]
+    },
+
+    // ===== 2장: 저주받은 해골 요새 (Wave 6 ~ 10) =====
+    {
+      wave: 6,
+      title: '2장 · 그림자 박쥐 기습대',
+      spawnInterval: 1.35,
+      clearGold: 210,
+      enemies: [
+        'bat', 'bat', 'orc', 'skeleton', 'bat',
+        'bat', 'golem', 'skeleton', 'bat', 'orc',
+        'bat', 'bat', 'skeleton', 'orc', 'golem', 'bat'
+      ]
+    },
+    {
+      wave: 7,
+      title: '2장 · 암흑 마도사 포격진',
+      spawnInterval: 1.32,
+      clearGold: 235,
+      enemies: [
+        'orc', 'bat', 'darkmage', 'skeleton', 'golem',
+        'bat', 'orc', 'darkmage', 'bat', 'skeleton',
+        'golem', 'darkmage', 'orc', 'bat', 'skeleton', 'orc'
+      ]
+    },
+    {
+      wave: 8,
+      title: '2장 · 망자의 밤 공세',
+      spawnInterval: 1.25,
+      clearGold: 260,
+      enemies: [
+        'bat', 'bat', 'skeleton', 'darkmage', 'golem',
+        'bat', 'orc', 'darkmage', 'skeleton', 'golem',
+        'bat', 'bat', 'darkmage', 'orc', 'golem',
+        'skeleton', 'darkmage', 'orc'
+      ]
+    },
+    {
+      wave: 9,
+      title: '2장 · 사령술사 친위대',
+      spawnInterval: 1.2,
+      clearGold: 290,
+      enemies: [
+        'golem', 'darkmage', 'bat', 'bat', 'skeleton',
+        'golem', 'darkmage', 'orc', 'bat', 'darkmage',
+        'golem', 'skeleton', 'bat', 'orc', 'golem',
+        'darkmage', 'skeleton', 'bat', 'golem'
+      ]
+    },
+    {
+      wave: 10,
+      isBossWave: true,
+      title: '⚠️ 2장 보스 · 사령왕 리치 로드',
+      spawnInterval: 1.2,
+      clearGold: 380,
+      enemies: [
+        'bat', 'skeleton', 'golem', 'darkmage', 'bat',
+        'orc', 'golem', 'boss_lich', 'darkmage', 'skeleton',
+        'bat', 'golem', 'darkmage', 'skeleton', 'bat',
+        'golem', 'darkmage', 'orc'
+      ]
+    },
+
+    // ===== 3장: 심연의 용암 협곡 (Wave 11 ~ 15) =====
+    {
+      wave: 11,
+      title: '3장 · 혈투 광전사 돌격대',
+      spawnInterval: 1.15,
+      clearGold: 330,
+      enemies: [
+        'berserker', 'bat', 'orc', 'darkmage', 'berserker',
+        'golem', 'berserker', 'skeleton', 'bat', 'darkmage',
+        'berserker', 'golem', 'berserker', 'darkmage', 'orc',
+        'berserker', 'bat', 'skeleton'
+      ]
+    },
+    {
+      wave: 12,
+      title: '3장 · 흑철 중갑 보병단',
+      spawnInterval: 1.12,
+      clearGold: 365,
+      enemies: [
+        'ironknight', 'darkmage', 'berserker', 'bat', 'skeleton',
+        'ironknight', 'berserker', 'darkmage', 'golem', 'bat',
+        'ironknight', 'darkmage', 'berserker', 'berserker', 'ironknight',
+        'darkmage', 'skeleton', 'orc'
+      ]
+    },
+    {
+      wave: 13,
+      title: '3장 · 강철과 광기의 협공',
+      spawnInterval: 1.08,
+      clearGold: 400,
+      enemies: [
+        'berserker', 'berserker', 'ironknight', 'darkmage', 'bat',
+        'golem', 'berserker', 'darkmage', 'ironknight', 'bat',
+        'berserker', 'ironknight', 'darkmage', 'darkmage', 'berserker',
+        'golem', 'ironknight', 'berserker', 'darkmage', 'bat'
+      ]
+    },
+    {
+      wave: 14,
+      title: '3장 · 화염 협곡 수문장',
+      spawnInterval: 1.04,
+      clearGold: 440,
+      enemies: [
+        'ironknight', 'berserker', 'darkmage', 'bat', 'ironknight',
+        'berserker', 'darkmage', 'golem', 'berserker', 'ironknight',
+        'darkmage', 'bat', 'berserker', 'ironknight', 'darkmage',
+        'golem', 'berserker', 'ironknight', 'darkmage', 'berserker'
+      ]
+    },
+    {
+      wave: 15,
+      isBossWave: true,
+      title: '⚠️ 3장 보스 · 화염 거신 이프리트',
+      spawnInterval: 1.02,
+      clearGold: 560,
+      enemies: [
+        'berserker', 'ironknight', 'darkmage', 'bat', 'berserker',
+        'ironknight', 'darkmage', 'boss_ifrit', 'berserker', 'darkmage',
+        'ironknight', 'bat', 'berserker', 'golem', 'darkmage',
+        'ironknight', 'berserker', 'darkmage', 'berserker'
+      ]
+    },
+
+    // ===== 4장: 마왕성 최종 결전 (Wave 16 ~ 20) =====
+    {
+      wave: 16,
+      title: '4장 · 마왕성 근위 군단',
+      spawnInterval: 0.98,
+      clearGold: 490,
+      enemies: [
+        'ironknight', 'berserker', 'darkmage', 'bat', 'berserker',
+        'ironknight', 'darkmage', 'berserker', 'golem', 'darkmage',
+        'ironknight', 'berserker', 'bat', 'ironknight', 'darkmage',
+        'berserker', 'ironknight', 'darkmage', 'berserker', 'golem',
+        'darkmage', 'berserker'
+      ]
+    },
+    {
+      wave: 17,
+      title: '4장 · 칠흑의 마도 포위망',
+      spawnInterval: 0.95,
+      clearGold: 540,
+      enemies: [
+        'bat', 'bat', 'ironknight', 'darkmage', 'darkmage',
+        'berserker', 'ironknight', 'darkmage', 'berserker', 'bat',
+        'ironknight', 'darkmage', 'darkmage', 'berserker', 'ironknight',
+        'golem', 'darkmage', 'berserker', 'ironknight', 'darkmage',
+        'berserker', 'bat', 'ironknight'
+      ]
+    },
+    {
+      wave: 18,
+      isBossWave: true,
+      title: '4장 · 부활한 트롤 선봉장',
+      spawnInterval: 0.92,
+      clearGold: 620,
+      enemies: [
+        'berserker', 'ironknight', 'darkmage', 'berserker', 'bat',
+        'ironknight', 'boss_troll', 'darkmage', 'berserker', 'ironknight',
+        'darkmage', 'berserker', 'golem', 'ironknight', 'darkmage',
+        'berserker', 'ironknight', 'darkmage', 'berserker', 'bat',
+        'ironknight', 'darkmage'
+      ]
+    },
+    {
+      wave: 19,
+      isBossWave: true,
+      title: '4장 · 마왕성 쌍둥이 사령진',
+      spawnInterval: 0.9,
+      clearGold: 720,
+      enemies: [
+        'ironknight', 'darkmage', 'berserker', 'bat', 'ironknight',
+        'boss_lich', 'darkmage', 'berserker', 'ironknight', 'darkmage',
+        'berserker', 'bat', 'ironknight', 'boss_troll', 'darkmage',
+        'berserker', 'ironknight', 'darkmage', 'berserker', 'ironknight',
+        'darkmage', 'berserker'
+      ]
+    },
+    {
+      wave: 20,
+      isBossWave: true,
+      title: '🔥 최종 결전 · 심연의 마왕 발록',
+      spawnInterval: 0.88,
+      clearGold: 1000,
+      enemies: [
+        'ironknight', 'berserker', 'darkmage', 'bat', 'ironknight',
+        'berserker', 'darkmage', 'boss_ifrit', 'ironknight', 'darkmage',
+        'berserker', 'bat', 'ironknight', 'boss_balrog', 'darkmage',
+        'ironknight', 'berserker', 'darkmage', 'ironknight', 'berserker',
+        'darkmage', 'ironknight', 'berserker', 'darkmage'
       ]
     }
   ],
@@ -1044,51 +1381,73 @@ class DefendersGame {
     this.currentSpawnInterval = waveCfg.spawnInterval;
 
     this.showToast(`⚔️ WAVE ${waveCfg.wave}: ${waveCfg.title}`);
-    this.sound.playWaveStart(this.waveIndex === CONFIG.WAVES.length - 1);
+    this.sound.playWaveStart(Boolean(waveCfg.isBossWave));
     this.updateDynamicUI();
   }
 
-  spawnNextEnemy() {
-    if (this.spawnQueue.length === 0) return;
-    const enemyType = this.spawnQueue.shift();
+  spawnNextEnemy(forcedType = null, forcedLane = null, forcedX = null) {
+    let enemyType = forcedType;
+    if (!enemyType) {
+      if (this.spawnQueue.length === 0) return;
+      enemyType = this.spawnQueue.shift();
+    }
     const cfg = CONFIG.ENEMIES[enemyType];
+    if (!cfg) return;
 
     // 보스는 중앙 라인(1) 우선 출현, 일반 몬스터는 균형 랜덤 라인 출현
-    const lane = enemyType === 'boss' ? 1 : Math.floor(Math.random() * CONFIG.CANVAS.lanes);
+    const lane =
+      forcedLane !== null
+        ? forcedLane
+        : cfg.isBoss
+          ? 1
+          : Math.floor(Math.random() * CONFIG.CANVAS.lanes);
     const laneCenterY =
       CONFIG.CANVAS.laneTopY + lane * CONFIG.CANVAS.laneHeight + CONFIG.CANVAS.laneHeight * 0.5;
-    const jitterY = enemyType === 'boss' ? 0 : (Math.random() - 0.5) * 18;
+    const jitterY = cfg.isBoss ? 0 : (Math.random() - 0.5) * 18;
 
-    const waveScale = 1 + this.waveIndex * 0.08;
-    const maxHp = Math.round(cfg.maxHp * waveScale);
+    // 20웨이브 점진적 난이도 스케일링 (초반 완만 -> 중후반 탄력적 상승)
+    const hpScale = 1 + this.waveIndex * 0.14 + Math.pow(this.waveIndex, 1.55) * 0.016;
+    const atkScale = 1 + this.waveIndex * 0.085;
+    const defBonus = Math.floor(this.waveIndex * 0.6);
+    const maxHp = Math.round(cfg.maxHp * hpScale);
+
+    if (cfg.isBoss && forcedType === null) {
+      this.showToast(`⚠️ 보스 출현: ${cfg.emoji} ${cfg.name}!`);
+      this.sound.playWaveStart(true);
+    }
 
     this.enemies.push({
       uid: this.nextEntityId++,
       type: enemyType,
+      isBoss: Boolean(cfg.isBoss),
       name: cfg.name,
       emoji: cfg.emoji,
       color: cfg.color,
       radius: cfg.radius,
       lane,
-      x: CONFIG.CANVAS.spawnX,
+      x: forcedX !== null ? forcedX : CONFIG.CANVAS.spawnX,
       y: laneCenterY + jitterY,
       maxHp,
       hp: maxHp,
-      atk: Math.round(cfg.atk * (1 + this.waveIndex * 0.06)),
-      def: cfg.def,
-      speed: cfg.speed,
+      atk: Math.round(cfg.atk * atkScale),
+      def: cfg.def + defBonus,
+      speed: cfg.speed * (1 + Math.min(0.22, this.waveIndex * 0.01)),
       range: cfg.range,
       attackInterval: cfg.attackInterval,
       attackCooldown: 0.3,
       blockWeight: cfg.blockWeight,
       baseDamage: cfg.baseDamage,
-      goldReward: cfg.goldReward,
+      goldReward: Math.round(cfg.goldReward * (1 + this.waveIndex * 0.04)),
       costReward: cfg.costReward,
       blockedById: null,
       stunTimer: 0,
       slowTimer: 0,
       slowRatio: 0,
-      shockwaveTimer: cfg.shockwaveInterval || 0
+      skillType: cfg.skillType || null,
+      skillInterval: cfg.skillInterval || 0,
+      skillTimer: cfg.skillInterval ? cfg.skillInterval * 0.75 : 0,
+      skillCfg: cfg,
+      atkScale
     });
   }
 
@@ -1097,6 +1456,14 @@ class DefendersGame {
    * 영웅 소환 / 배치 / 시너지 / 업그레이드 계산
    * ============================================================================
    */
+  getMaxPartyUnits() {
+    const extra = Math.min(
+      CONFIG.BASE.maxExtraUnits,
+      Math.floor((this.levels.base - 1) / CONFIG.BASE.unitCapStepLevels)
+    );
+    return CONFIG.ECONOMY.maxPartyUnits + extra;
+  }
+
   getHeroAt(lane, col) {
     return this.heroes.find((h) => h.lane === lane && h.col === col);
   }
@@ -1107,15 +1474,19 @@ class DefendersGame {
     const hpFactor = 1 + lv * CONFIG.UPGRADES.hpGrowthPerLv;
     const atkFactor = 1 + lv * CONFIG.UPGRADES.atkGrowthPerLv;
     const healFactor = 1 + lv * CONFIG.UPGRADES.healGrowthPerLv;
+    const bonusBlock = heroType === 'knight' ? Math.floor((lv + 1) / 6) : 0;
+    const bonusCleave = heroType === 'warrior' ? Math.floor(lv / 6) : 0;
 
     return {
       maxHp: Math.round(cfg.maxHp * hpFactor),
       atk: Math.round(cfg.atk * atkFactor),
-      def: cfg.def + lv * CONFIG.UPGRADES.defGrowthPerLv,
+      def: Math.round(cfg.def + lv * CONFIG.UPGRADES.defGrowthPerLv),
       heal: Math.round(cfg.heal * healFactor),
-      range: cfg.range + (heroType === 'archer' ? lv * 8 : 0),
+      range: cfg.range + (heroType === 'archer' ? lv * 6 : heroType === 'cleric' ? lv * 5 : 0),
       attackInterval: cfg.attackInterval,
-      blockCount: cfg.blockCount
+      blockCount: cfg.blockCount + bonusBlock,
+      cleaveTargets: cfg.cleaveTargets + bonusCleave,
+      critChance: Math.min(0.45, cfg.critChance + (heroType === 'archer' ? lv * 0.012 : 0))
     };
   }
 
@@ -1171,6 +1542,8 @@ class DefendersGame {
       hero.heal = Math.round(base.heal * healMult);
       hero.range = base.range;
       hero.baseAttackInterval = base.attackInterval;
+      hero.cleaveTargets = base.cleaveTargets;
+      hero.critChance = base.critChance;
       hero.baseBlockCount =
         base.blockCount + (hero.type === 'knight' ? this.synergyMods.knightBlockAdd : 0);
     }
@@ -1186,9 +1559,10 @@ class DefendersGame {
       return false;
     }
 
-    if (this.heroes.length >= CONFIG.ECONOMY.maxPartyUnits) {
+    const maxUnits = this.getMaxPartyUnits();
+    if (this.heroes.length >= maxUnits) {
       this.sound.playError();
-      this.showToast(`최대 배치 인원(${CONFIG.ECONOMY.maxPartyUnits}명)에 도달했습니다!`);
+      this.showToast(`최대 배치 인원(${maxUnits}명)에 도달했습니다! (성벽 증축 시 확장)`);
       return false;
     }
 
@@ -1445,7 +1819,8 @@ class DefendersGame {
       const dt = Math.min(rawDt, 0.05) * this.gameSpeed;
       this.update(dt);
     }
-    this.sound.updateBgm(rawDt, this.phase, this.paused, this.waveIndex === CONFIG.WAVES.length - 1);
+    const currentWaveCfg = CONFIG.WAVES[this.waveIndex];
+    this.sound.updateBgm(rawDt, this.phase, this.paused, Boolean(currentWaveCfg && currentWaveCfg.isBossWave));
 
     this.render();
     requestAnimationFrame((ts) => this.gameLoop(ts));
@@ -1616,29 +1991,12 @@ class DefendersGame {
         enemy.slowTimer = Math.max(0, enemy.slowTimer - dt);
       }
 
-      // 보스 광역 화염 충격파 패턴
-      if (enemy.type === 'boss') {
-        enemy.shockwaveTimer -= dt;
-        if (enemy.shockwaveTimer <= 0) {
-          enemy.shockwaveTimer = CONFIG.ENEMIES.boss.shockwaveInterval;
-          this.effects.push({
-            type: 'shockwave',
-            x: enemy.x,
-            y: enemy.y,
-            radius: 20,
-            maxRadius: CONFIG.ENEMIES.boss.shockwaveRadius,
-            color: '#ef4444',
-            alpha: 0.85,
-            duration: 0.55,
-            elapsed: 0
-          });
-          for (const h of this.heroes) {
-            if (getDistance(enemy.x, enemy.y, h.x, h.y) <= CONFIG.ENEMIES.boss.shockwaveRadius) {
-              this.damageHero(h, CONFIG.ENEMIES.boss.shockwaveDamage);
-            }
-          }
-          this.addFloatingText(enemy.x, enemy.y - 42, '🔥 마왕 충격파!', '#f87171');
-          this.sound.playBossShockwave();
+      // 보스 고유 스킬 패턴 처리
+      if (enemy.skillType) {
+        enemy.skillTimer -= dt;
+        if (enemy.skillTimer <= 0) {
+          enemy.skillTimer = enemy.skillInterval;
+          this.executeBossSkill(enemy);
         }
       }
 
@@ -1731,6 +2089,118 @@ class DefendersGame {
           });
         }
       }
+    }
+  }
+
+  executeBossSkill(boss) {
+    const scfg = boss.skillCfg;
+    const scale = boss.atkScale || 1;
+    this.sound.playBossShockwave();
+
+    if (scfg.skillType === 'roar') {
+      // 트롤 군주: 자가 재생 + 전열 충격파
+      const healAmt = Math.round(boss.maxHp * scfg.selfHealRatio);
+      boss.hp = Math.min(boss.maxHp, boss.hp + healAmt);
+      const dmg = Math.round(scfg.skillDamage * scale);
+      this.effects.push({
+        type: 'shockwave',
+        x: boss.x,
+        y: boss.y,
+        radius: 18,
+        maxRadius: scfg.skillRadius,
+        color: '#10b981',
+        alpha: 0.88,
+        duration: 0.55,
+        elapsed: 0
+      });
+      for (const h of this.heroes) {
+        if (getDistance(boss.x, boss.y, h.x, h.y) <= scfg.skillRadius) {
+          this.damageHero(h, dmg);
+        }
+      }
+      this.addFloatingText(boss.x, boss.y - 42, `🧌 포효 재생 +${healAmt}!`, '#34d399');
+    } else if (scfg.skillType === 'necromancy') {
+      // 사령왕 리치: 주변 적 치유 + 하수인 소환
+      for (const ally of this.enemies) {
+        if (ally.hp > 0 && getDistance(boss.x, boss.y, ally.x, ally.y) <= scfg.skillRadius) {
+          const heal = Math.round(ally.maxHp * scfg.allyHealRatio);
+          ally.hp = Math.min(ally.maxHp, ally.hp + heal);
+        }
+      }
+      this.effects.push({
+        type: 'shockwave',
+        x: boss.x,
+        y: boss.y,
+        radius: 16,
+        maxRadius: scfg.skillRadius,
+        color: '#a855f7',
+        alpha: 0.88,
+        duration: 0.6,
+        elapsed: 0
+      });
+      for (let i = 0; i < scfg.summonList.length; i++) {
+        const sLane = (boss.lane + i) % CONFIG.CANVAS.lanes;
+        const sx = clamp(boss.x - 35, CONFIG.CANVAS.baseLineX + 60, CONFIG.CANVAS.spawnX);
+        this.spawnNextEnemy(scfg.summonList[i], sLane, sx);
+      }
+      this.addFloatingText(boss.x, boss.y - 42, '☠️ 사령 소환진!', '#c084fc');
+    } else if (scfg.skillType === 'inferno') {
+      // 화염 거신 이프리트: 대구경 화염 폭발
+      const dmg = Math.round(scfg.skillDamage * scale);
+      this.effects.push({
+        type: 'shockwave',
+        x: boss.x,
+        y: boss.y,
+        radius: 20,
+        maxRadius: scfg.skillRadius,
+        color: '#f97316',
+        alpha: 0.9,
+        duration: 0.6,
+        elapsed: 0
+      });
+      for (const h of this.heroes) {
+        if (getDistance(boss.x, boss.y, h.x, h.y) <= scfg.skillRadius) {
+          this.damageHero(h, dmg);
+        }
+      }
+      this.addFloatingText(boss.x, boss.y - 44, '🔥 업화 폭발!', '#fb923c');
+    } else if (scfg.skillType === 'apocalypse') {
+      // 심연의 마왕 발록: 광역 충격파 + 무작위 아군 운석 낙하
+      const dmg = Math.round(scfg.skillDamage * scale);
+      this.effects.push({
+        type: 'shockwave',
+        x: boss.x,
+        y: boss.y,
+        radius: 24,
+        maxRadius: scfg.skillRadius,
+        color: '#dc2626',
+        alpha: 0.92,
+        duration: 0.65,
+        elapsed: 0
+      });
+      for (const h of this.heroes) {
+        if (getDistance(boss.x, boss.y, h.x, h.y) <= scfg.skillRadius) {
+          this.damageHero(h, dmg);
+        }
+      }
+      const targets = [...this.heroes].sort(() => Math.random() - 0.5).slice(0, scfg.meteorCount);
+      const meteorDmg = Math.round(scfg.meteorDamage * scale);
+      for (const t of targets) {
+        this.effects.push({
+          type: 'ring',
+          x: t.x,
+          y: t.y,
+          radius: 8,
+          maxRadius: 62,
+          color: '#f43f5e',
+          alpha: 0.95,
+          duration: 0.5,
+          elapsed: 0
+        });
+        this.damageHero(t, meteorDmg);
+        this.addFloatingText(t.x, t.y - 36, '☄️ 암흑 운석!', '#fb7185');
+      }
+      this.addFloatingText(boss.x, boss.y - 46, '🐉 심연의 종말!', '#f87171');
     }
   }
 
@@ -1893,10 +2363,11 @@ class DefendersGame {
 
   getUpgradeCost(targetKey) {
     const lv = this.levels[targetKey];
+    const curve = Math.floor(Math.pow(lv - 1, 1.4) * 16);
     if (targetKey === 'base') {
-      return CONFIG.UPGRADES.baseUpgradeCost + (lv - 1) * CONFIG.UPGRADES.baseCostStep;
+      return CONFIG.UPGRADES.baseUpgradeCost + (lv - 1) * CONFIG.UPGRADES.baseCostStep + curve;
     }
-    return CONFIG.UPGRADES.heroBaseCost + (lv - 1) * CONFIG.UPGRADES.heroCostStep;
+    return CONFIG.UPGRADES.heroBaseCost + (lv - 1) * CONFIG.UPGRADES.heroCostStep + curve;
   }
 
   buyUpgrade(targetKey) {
@@ -1904,6 +2375,7 @@ class DefendersGame {
     const cost = this.getUpgradeCost(targetKey);
     if (this.gold < cost) return;
 
+    const prevUnitCap = this.getMaxPartyUnits();
     this.gold -= cost;
     this.levels[targetKey] += 1;
     this.sound.playUpgrade();
@@ -1911,7 +2383,10 @@ class DefendersGame {
     if (targetKey === 'base') {
       this.baseMaxHp += CONFIG.BASE.upgradeHpBonus;
       this.baseHp = Math.min(this.baseMaxHp, this.baseHp + CONFIG.BASE.upgradeHealAmount);
-      this.showToast(`🏰 성문 증축 완료! (Lv.${this.levels.base})`);
+      this.maxCost = CONFIG.ECONOMY.maxCost + (this.levels.base - 1) * CONFIG.BASE.upgradeMaxCostBonus;
+      const newUnitCap = this.getMaxPartyUnits();
+      const capMsg = newUnitCap > prevUnitCap ? ` · 최대 파티원 ${newUnitCap}명으로 확장!` : '';
+      this.showToast(`🏰 성문 증축 완료! (Lv.${this.levels.base}${capMsg})`);
     } else {
       this.refreshAllHeroStats(true);
       const name = CONFIG.HEROES[targetKey].name;
@@ -1943,31 +2418,31 @@ class DefendersGame {
         key: 'knight',
         icon: '🛡️',
         title: '기사단 훈련',
-        desc: '기사 최대체력 +18%, 공격력 +18%, 방어력 +2 증가'
+        desc: '체력·공격 +20%, 방어 증가 (6·12레벨 저지+1)'
       },
       {
         key: 'warrior',
         icon: '⚔️',
         title: '전사 길드 단련',
-        desc: '전사 공격력 +18%, 최대체력 +18%, 방어력 +2 증가'
+        desc: '공격·체력 +20%, 방어 증가 (7·13레벨 동시타격+1)'
       },
       {
         key: 'archer',
         icon: '🏹',
         title: '명사수 개량',
-        desc: '궁수 공격력 +18%, 체력 +18%, 사거리 +8 증가'
+        desc: '공격·체력 +20%, 사거리 +6 및 치명타율 증가'
       },
       {
         key: 'cleric',
         icon: '✨',
         title: '성소 축성',
-        desc: '성직자 치유량 +20%, 체력 +18%, 공격력 +18% 증가'
+        desc: '치유량 +22%, 체력·공격 +20%, 회복반경 증가'
       },
       {
         key: 'base',
         icon: '🏰',
         title: '성벽 증축·수리',
-        desc: `성문 최대HP +${CONFIG.BASE.upgradeHpBonus}, 즉시 수리 +${CONFIG.BASE.upgradeHealAmount}, 코스트회복 증가`
+        desc: `성문HP +${CONFIG.BASE.upgradeHpBonus}, 수리 +${CONFIG.BASE.upgradeHealAmount}, 코스트상한 +5 (3레벨마다 인원+1)`
       }
     ];
 
@@ -2002,8 +2477,8 @@ class DefendersGame {
 
     this.dom.endTitle.textContent = victory ? '🏆 최종 승리!' : '💀 성문 함락...';
     this.dom.endSummary.textContent = victory
-      ? '5웨이브 마왕 발록의 침공을 완벽하게 막아내고 왕국을 수호했습니다!'
-      : `WAVE ${this.waveIndex + 1}에서 마왕군의 공세에 성문이 무너졌습니다.`;
+      ? `${CONFIG.WAVES.length}웨이브 마왕군과 4대 보스의 침공을 모두 막아내고 왕국을 수호했습니다!`
+      : `WAVE ${this.waveIndex + 1} (${CONFIG.WAVES[this.waveIndex].title})에서 성문이 무너졌습니다.`;
 
     this.dom.endStats.innerHTML = `
       <div class="end-stat-row">도달 웨이브: <strong>WAVE ${this.waveIndex + 1} / ${CONFIG.WAVES.length}</strong></div>
@@ -2124,8 +2599,9 @@ class DefendersGame {
     this.dom.costBar.style.width = `${costPct}%`;
     this.dom.costText.textContent = `${Math.floor(this.cost)} / ${this.maxCost}`;
 
+    const maxUnits = this.getMaxPartyUnits();
     this.dom.goldText.textContent = `${this.gold} G`;
-    this.dom.unitCountText.textContent = `${this.heroes.length} / ${CONFIG.ECONOMY.maxPartyUnits}`;
+    this.dom.unitCountText.textContent = `${this.heroes.length} / ${maxUnits}`;
 
     this.dom.retreatModeBtn.classList.toggle('active', this.retreatMode);
 
@@ -2137,7 +2613,7 @@ class DefendersGame {
     // 영웅 카드 활성/선택 표시
     for (const card of this.dom.heroCardsContainer.children) {
       const hid = card.dataset.heroId;
-      const enoughCost = this.cost >= CONFIG.HEROES[hid].cost && this.heroes.length < CONFIG.ECONOMY.maxPartyUnits;
+      const enoughCost = this.cost >= CONFIG.HEROES[hid].cost && this.heroes.length < maxUnits;
       card.classList.toggle('selected', this.selectedHeroId === hid);
       card.classList.toggle('disabled', !enoughCost);
     }
@@ -2481,7 +2957,7 @@ class DefendersGame {
     ctx.arc(ex, ey, er, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = enemy.color;
-    ctx.lineWidth = (enemy.type === 'boss' ? 3.5 : 2) * uScale;
+    ctx.lineWidth = (enemy.isBoss ? 3.5 : 2) * uScale;
     ctx.stroke();
 
     ctx.font = `${Math.max(12, Math.round(er * 1.15))}px sans-serif`;
@@ -2496,12 +2972,12 @@ class DefendersGame {
 
     // 체력 바
     const barW = Math.max(24 * uScale, er * 2);
-    const barH = Math.max(3.5, (enemy.type === 'boss' ? 8 : 5) * uScale);
+    const barH = Math.max(3.5, (enemy.isBoss ? 8 : 5) * uScale);
     const bx = ex - barW * 0.5;
     const by = ey - er - barH - 4 * uScale;
     ctx.fillStyle = '#090d16';
     ctx.fillRect(bx, by, barW, barH);
-    ctx.fillStyle = enemy.type === 'boss' ? '#f43f5e' : '#ef4444';
+    ctx.fillStyle = enemy.isBoss ? enemy.color : '#ef4444';
     ctx.fillRect(bx, by, barW * clamp(enemy.hp / enemy.maxHp, 0, 1), barH);
   }
 
@@ -2565,29 +3041,33 @@ class DefendersGame {
   }
 
   renderBossBanner(ctx, vw) {
-    const boss = this.enemies.find((e) => e.type === 'boss' && e.hp > 0);
-    if (!boss) return;
+    const activeBosses = this.enemies
+      .filter((e) => e.isBoss && e.hp > 0)
+      .sort((a, b) => b.maxHp - a.maxHp);
+    if (activeBosses.length === 0) return;
+    const boss = activeBosses[0];
 
-    const bw = Math.min(420, vw - 40);
+    const bw = Math.min(440, vw - 40);
     const bh = vw < 520 ? 11 : 15;
     const bx = (vw - bw) * 0.5;
     const by = 10;
 
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
     ctx.fillRect(bx - 10, by - 6, bw + 20, bh + 24);
-    ctx.strokeStyle = '#dc2626';
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = boss.color || '#dc2626';
+    ctx.lineWidth = 1.6;
     ctx.strokeRect(bx - 10, by - 6, bw + 20, bh + 24);
 
     ctx.fillStyle = '#1e293b';
     ctx.fillRect(bx, by + 11, bw, bh);
-    ctx.fillStyle = '#dc2626';
+    ctx.fillStyle = boss.color || '#dc2626';
     ctx.fillRect(bx, by + 11, bw * clamp(boss.hp / boss.maxHp, 0, 1), bh);
 
     ctx.font = `bold ${vw < 520 ? 10 : 12}px "Malgun Gothic", sans-serif`;
-    ctx.fillStyle = '#fecaca';
+    ctx.fillStyle = '#fef2f2';
     ctx.textAlign = 'center';
-    ctx.fillText(`🐉 ${boss.name} (${boss.hp} / ${boss.maxHp})`, vw * 0.5, by + 3);
+    const extraCount = activeBosses.length > 1 ? ` 외 ${activeBosses.length - 1}` : '';
+    ctx.fillText(`${boss.emoji} ${boss.name}${extraCount} (${boss.hp} / ${boss.maxHp})`, vw * 0.5, by + 3);
   }
 }
 
