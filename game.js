@@ -1329,6 +1329,7 @@ class DefendersGame {
       shopBtn: document.getElementById('shopBtn'),
       bookmarkBtn: document.getElementById('bookmarkBtn'),
       menuBtn: document.getElementById('menuBtn'),
+      fullscreenBtn: document.getElementById('fullscreenBtn'),
       soundBtn: document.getElementById('soundBtn'),
       speedBtn: document.getElementById('speedBtn'),
       pauseBtn: document.getElementById('pauseBtn'),
@@ -1401,6 +1402,7 @@ class DefendersGame {
     this.resetState();
     this.bindEvents();
     this.syncSoundButton();
+    this.syncFullscreenButton();
     this.handleViewportScale();
     this.openGameMenu('story', true);
 
@@ -1479,7 +1481,7 @@ class DefendersGame {
     this.pausedBeforeMenu = false;
     this.pausedBeforeShop = false;
     this.pausedBeforeBookmark = false;
-    this.dom.pauseBtn.textContent = '⏸ 정지';
+    this.dom.pauseBtn.innerHTML = '⏸<span class="btn-label"> 정지</span>';
     this.dom.pauseBtn.classList.remove('active-toggle');
     this.dom.speedBtn.textContent = '⏩ 1x';
     this.dom.speedBtn.classList.remove('active-toggle');
@@ -1494,7 +1496,20 @@ class DefendersGame {
     window.addEventListener('resize', () => this.handleViewportScale());
     window.addEventListener('orientationchange', () => {
       setTimeout(() => this.handleViewportScale(), 80);
+      setTimeout(() => this.handleViewportScale(), 320);
     });
+    if (window.visualViewport && typeof window.visualViewport.addEventListener === 'function') {
+      window.visualViewport.addEventListener('resize', () => this.handleViewportScale());
+      window.visualViewport.addEventListener('scroll', () => this.handleViewportScale());
+    }
+    if (typeof document.addEventListener === 'function') {
+      const onFsChange = () => {
+        this.syncFullscreenButton();
+        setTimeout(() => this.handleViewportScale(), 60);
+      };
+      document.addEventListener('fullscreenchange', onFsChange);
+      document.addEventListener('webkitfullscreenchange', onFsChange);
+    }
     if (typeof ResizeObserver !== 'undefined' && this.canvas.parentElement) {
       this.resizeObserver = new ResizeObserver(() => this.handleViewportScale());
       this.resizeObserver.observe(this.canvas.parentElement);
@@ -1588,6 +1603,14 @@ class DefendersGame {
         this.activeMenuTab = btn.dataset.tab;
         this.renderMenuTab(this.activeMenuTab);
       });
+    }
+
+    if (this.dom.fullscreenBtn) {
+      if (window.defendersDesktop) {
+        this.dom.fullscreenBtn.classList.add('hidden');
+      } else {
+        this.dom.fullscreenBtn.addEventListener('click', () => this.toggleFullscreen());
+      }
     }
 
     this.dom.soundBtn.addEventListener('click', () => {
@@ -1760,6 +1783,11 @@ class DefendersGame {
         } else {
           this.openGameMenu(this.activeMenuTab, false);
         }
+      } else if (e.key === 'f' || e.key === 'F') {
+        if (!window.defendersDesktop) {
+          e.preventDefault();
+          this.toggleFullscreen();
+        }
       } else if (e.key === 'm' || e.key === 'M') {
         const muted = this.sound.toggleMute();
         this.syncSoundButton();
@@ -1768,8 +1796,65 @@ class DefendersGame {
     });
   }
 
+  isFullscreenActive() {
+    return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+
+  syncFullscreenButton() {
+    if (!this.dom.fullscreenBtn) return;
+    const active = this.isFullscreenActive();
+    this.dom.fullscreenBtn.textContent = active ? '🗗' : '⛶';
+    this.dom.fullscreenBtn.classList.toggle('active-toggle', active);
+    this.dom.fullscreenBtn.title = active
+      ? '전체화면 종료 (ESC / F)'
+      : '전체화면 전환 (모바일 브라우저 주소창 숨기기 · 단축키 F)';
+  }
+
+  async toggleFullscreen() {
+    const docEl = document.documentElement;
+    try {
+      if (this.isFullscreenActive()) {
+        const exitFn = document.exitFullscreen || document.webkitExitFullscreen;
+        if (typeof exitFn === 'function') {
+          await exitFn.call(document);
+        }
+        this.syncFullscreenButton();
+        this.showToast('🗗 전체화면 종료');
+        return;
+      }
+
+      const reqFn = docEl && (docEl.requestFullscreen || docEl.webkitRequestFullscreen);
+      if (typeof reqFn === 'function') {
+        try {
+          await reqFn.call(docEl, { navigationUI: 'hide' });
+        } catch (_) {
+          await reqFn.call(docEl);
+        }
+        this.syncFullscreenButton();
+        setTimeout(() => this.handleViewportScale(), 80);
+        this.showToast('⛶ 전체화면 모드! (브라우저 주소창 숨김)');
+        return;
+      }
+    } catch (_) {
+      // iOS Safari 등 Fullscreen API 미지원/차단 환경 안내
+    }
+
+    this.showToast('📱 아이폰/미지원 브라우저는 공유(□↑) → [홈 화면에 추가]로 실행하면 주소창 없이 전체화면으로 즐길 수 있습니다!');
+  }
+
   handleViewportScale() {
     this.dom.appContainer.style.transform = 'none';
+    const vv = window.visualViewport;
+    const isSmallViewport =
+      (window.innerWidth || 1280) < 1280 || (window.innerHeight || 720) < 720;
+    if (isSmallViewport && vv && vv.height > 150) {
+      document.documentElement.style.setProperty('--app-height', `${Math.floor(vv.height)}px`);
+      document.documentElement.style.setProperty('--app-width', `${Math.floor(vv.width)}px`);
+    } else if (document.documentElement && document.documentElement.style) {
+      document.documentElement.style.removeProperty('--app-height');
+      document.documentElement.style.removeProperty('--app-width');
+    }
+
     const wrapper = this.canvas.parentElement;
     if (!wrapper) return;
 
@@ -1818,7 +1903,9 @@ class DefendersGame {
 
   togglePause() {
     this.paused = !this.paused;
-    this.dom.pauseBtn.textContent = this.paused ? '▶ 계속' : '⏸ 정지';
+    this.dom.pauseBtn.innerHTML = this.paused
+      ? '▶<span class="btn-label"> 계속</span>'
+      : '⏸<span class="btn-label"> 정지</span>';
     this.dom.pauseBtn.classList.toggle('active-toggle', this.paused);
   }
 
@@ -1834,7 +1921,7 @@ class DefendersGame {
     }
     this.menuOpen = true;
     this.paused = true;
-    this.dom.pauseBtn.textContent = '▶ 계속';
+    this.dom.pauseBtn.innerHTML = '▶<span class="btn-label"> 계속</span>';
     this.dom.pauseBtn.classList.add('active-toggle');
 
     this.activeMenuTab = tab;
@@ -1860,7 +1947,9 @@ class DefendersGame {
     } else {
       this.paused = this.pausedBeforeMenu;
     }
-    this.dom.pauseBtn.textContent = this.paused ? '▶ 계속' : '⏸ 정지';
+    this.dom.pauseBtn.innerHTML = this.paused
+      ? '▶<span class="btn-label"> 계속</span>'
+      : '⏸<span class="btn-label"> 정지</span>';
     this.dom.pauseBtn.classList.toggle('active-toggle', this.paused);
   }
 
@@ -2130,7 +2219,7 @@ class DefendersGame {
     }
 
     this.paused = false;
-    this.dom.pauseBtn.textContent = '⏸ 정지';
+    this.dom.pauseBtn.innerHTML = '⏸<span class="btn-label"> 정지</span>';
     this.dom.pauseBtn.classList.remove('active-toggle');
 
     if (bm.phase === 'intermission' && this.waveIndex < CONFIG.WAVES.length - 1) {
@@ -2231,7 +2320,7 @@ class DefendersGame {
     if (this.bookmarkOpen) this.closeBookmarkModal();
     this.shopOpen = true;
     this.paused = true;
-    this.dom.pauseBtn.textContent = '▶ 계속';
+    this.dom.pauseBtn.innerHTML = '▶<span class="btn-label"> 계속</span>';
     this.dom.pauseBtn.classList.add('active-toggle');
     this.renderShopItems();
     this.dom.shopModal.classList.remove('hidden');

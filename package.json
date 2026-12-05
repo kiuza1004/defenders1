@@ -18,6 +18,9 @@
       "game.js",
       "main.js",
       "preload.js",
+      "manifest.json",
+      "icon-192.png",
+      "icon-512.png",
       "package.json"
     ],
     "directories": {
