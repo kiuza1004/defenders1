@@ -689,6 +689,11 @@ const CONFIG = {
 })();
 
 const ENEMY_CUSTOM_STORAGE_KEY = 'defenders1_custom_enemies_v1';
+const ENEMY_IMAGE_DB_NAME = 'defenders1_custom_images_db';
+const ENEMY_IMAGE_STORE_NAME = 'enemySprites';
+const ENEMY_IMAGE_FALLBACK_KEY = 'defenders1_custom_enemy_images_v1';
+const ENEMY_IMAGE_EXPORT_SIZE = 256;
+const ENEMY_IMAGE_MAX_RAW_BYTES = 20 * 1024 * 1024; // 원본 최대 20MB (어떤 해상도든 256×256 자동 조정)
 
 const ENEMY_VISUAL_OPTIONS = [
   { id: 'bat', label: '🦇 그림자 박쥐형' },
@@ -738,6 +743,143 @@ function shadeHex(hex, delta) {
   const g = clamp(parseInt(clean.slice(2, 4), 16) + delta, 0, 255);
   const b = clamp(parseInt(clean.slice(4, 6), 16) + delta, 0, 255);
   return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
+}
+
+class CustomImageStore {
+  constructor() {
+    this.dbPromise = null;
+  }
+
+  openDb() {
+    if (this.dbPromise) return this.dbPromise;
+    this.dbPromise = new Promise((resolve) => {
+      try {
+        if (!window.indexedDB) {
+          resolve(null);
+          return;
+        }
+        const req = window.indexedDB.open(ENEMY_IMAGE_DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(ENEMY_IMAGE_STORE_NAME)) {
+            db.createObjectStore(ENEMY_IMAGE_STORE_NAME);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch (_) {
+        resolve(null);
+      }
+    });
+    return this.dbPromise;
+  }
+
+  readFallbackMap() {
+    try {
+      if (!window.localStorage) return {};
+      const raw = window.localStorage.getItem(ENEMY_IMAGE_FALLBACK_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  writeFallbackMap(map) {
+    try {
+      if (!window.localStorage) return;
+      if (!map || Object.keys(map).length === 0) {
+        window.localStorage.removeItem(ENEMY_IMAGE_FALLBACK_KEY);
+      } else {
+        window.localStorage.setItem(ENEMY_IMAGE_FALLBACK_KEY, JSON.stringify(map));
+      }
+    } catch (_) {}
+  }
+
+  async getAll() {
+    const db = await this.openDb();
+    if (!db) return this.readFallbackMap();
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(ENEMY_IMAGE_STORE_NAME, 'readonly');
+        const store = tx.objectStore(ENEMY_IMAGE_STORE_NAME);
+        const result = {};
+        const cursorReq = store.openCursor();
+        cursorReq.onsuccess = (e) => {
+          const cursor = e.target.result;
+          if (cursor) {
+            if (typeof cursor.value === 'string') {
+              result[String(cursor.key)] = cursor.value;
+            }
+            cursor.continue();
+          } else {
+            resolve(result);
+          }
+        };
+        cursorReq.onerror = () => resolve(this.readFallbackMap());
+      } catch (_) {
+        resolve(this.readFallbackMap());
+      }
+    });
+  }
+
+  async set(enemyId, dataUrl) {
+    const db = await this.openDb();
+    if (!db) {
+      const map = this.readFallbackMap();
+      map[enemyId] = dataUrl;
+      this.writeFallbackMap(map);
+      return;
+    }
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(ENEMY_IMAGE_STORE_NAME, 'readwrite');
+        tx.objectStore(ENEMY_IMAGE_STORE_NAME).put(dataUrl, enemyId);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      } catch (_) {
+        resolve();
+      }
+    });
+  }
+
+  async remove(enemyId) {
+    const db = await this.openDb();
+    if (!db) {
+      const map = this.readFallbackMap();
+      delete map[enemyId];
+      this.writeFallbackMap(map);
+      return;
+    }
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(ENEMY_IMAGE_STORE_NAME, 'readwrite');
+        tx.objectStore(ENEMY_IMAGE_STORE_NAME).delete(enemyId);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      } catch (_) {
+        resolve();
+      }
+    });
+  }
+
+  async clear() {
+    const db = await this.openDb();
+    if (!db) {
+      this.writeFallbackMap({});
+      return;
+    }
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(ENEMY_IMAGE_STORE_NAME, 'readwrite');
+        tx.objectStore(ENEMY_IMAGE_STORE_NAME).clear();
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      } catch (_) {
+        resolve();
+      }
+    });
+  }
 }
 
 /**
@@ -1154,10 +1296,14 @@ class DefendersGame {
     this.pausedBeforeMenu = false;
     this.hasStartedBattle = false;
     this.customEnemies = {};
+    this.customEnemyImageUrls = {};
+    this.customEnemyImages = {};
+    this.imageStore = new CustomImageStore();
     this.editingEnemyId = null;
     this.sound = new SoundManager();
 
     this.loadCustomEnemies();
+    this.loadCustomEnemyImages();
     this.resetState();
     this.bindEvents();
     this.syncSoundButton();
@@ -1649,13 +1795,13 @@ class DefendersGame {
       }
 
       const totalEnemies = Object.keys(CONFIG.ENEMIES).length;
-      const customCount = Object.keys(this.customEnemies || {}).length;
+      const customCount = Object.keys(CONFIG.ENEMIES).filter((id) => this.isEnemyCustomized(id)).length;
 
       const toolbar = document.createElement('div');
       toolbar.className = 'bestiary-toolbar';
       toolbar.innerHTML = `
         <div class="bestiary-toolbar-note">
-          🛠️ <strong>개별 캐릭터 커스텀 저장: ${customCount} / ${totalEnemies}종</strong> · 각 몬스터·보스를 개별 수정·저장하면 전투에 즉시 반영됩니다.
+          🛠️ <strong>개별 캐릭터 커스텀 저장: ${customCount} / ${totalEnemies}종</strong> · 투명 PNG 그림으로 저장해 수정한 뒤 불러오면 게임에 즉시 반영됩니다.
         </div>
         <div class="bestiary-toolbar-actions">
           <button type="button" class="mini-action-btn danger-btn" id="resetAllEnemiesBtn">🔄 전체 기본값 초기화</button>
@@ -1688,11 +1834,16 @@ class DefendersGame {
       for (const enemyCfg of Object.values(CONFIG.ENEMIES)) {
         const gInfo = CONFIG.LORE.enemyGuides[enemyCfg.id] || { role: '몬스터', desc: '' };
         const isCustom = this.isEnemyCustomized(enemyCfg.id);
+        const hasCustomImg = this.hasCustomEnemyImage(enemyCfg.id);
         const card = document.createElement('div');
         card.className = `bestiary-card${enemyCfg.isBoss ? ' boss-card' : ''}${isCustom ? ' custom-modified' : ''}`;
         const resistBadge =
           enemyCfg.rangedResist > 0 ? `🛡️원거리저항 ${Math.round(enemyCfg.rangedResist * 100)}%` : '🏹원거리 취약';
-        const customBadgeHtml = isCustom ? '<span class="custom-badge">✨ 커스텀</span>' : '';
+        const customBadgeHtml = hasCustomImg
+          ? '<span class="custom-badge">🖼️ 커스텀 그림</span>'
+          : isCustom
+            ? '<span class="custom-badge">✨ 커스텀</span>'
+            : '';
 
         card.innerHTML = `
           <div class="bestiary-portrait">
@@ -1712,8 +1863,9 @@ class DefendersGame {
             </div>
             <p class="bestiary-desc">${escapeHtml(gInfo.desc)}</p>
             <div class="bestiary-card-actions">
-              <button type="button" class="mini-action-btn edit-btn" data-action="edit">✏️ 개별 수정 · 저장</button>
-              ${isCustom ? '<button type="button" class="mini-action-btn danger-btn" data-action="reset">↺ 기본값 복원</button>' : ''}
+              <button type="button" class="mini-action-btn edit-btn" data-action="edit">✏️ 수정 · 그림 적용</button>
+              <button type="button" class="mini-action-btn" data-action="exportPng">🖼️ PNG 저장</button>
+              ${isCustom ? '<button type="button" class="mini-action-btn danger-btn" data-action="reset">↺ 복원</button>' : ''}
             </div>
           </div>
         `;
@@ -1725,6 +1877,12 @@ class DefendersGame {
           editBtn.addEventListener('click', () => {
             this.editingEnemyId = enemyCfg.id;
             this.renderMenuTab('enemies');
+          });
+        }
+        const exportPngBtn = card.querySelector('[data-action="exportPng"]');
+        if (exportPngBtn) {
+          exportPngBtn.addEventListener('click', () => {
+            this.exportEnemyPng(enemyCfg.id, enemyCfg, this.customEnemyImages[enemyCfg.id] || null);
           });
         }
         const resetBtn = card.querySelector('[data-action="reset"]');
@@ -1750,11 +1908,272 @@ class DefendersGame {
 
   /**
    * ============================================================================
-   * 몬스터 · 보스 개별 커스텀 저장 / 수정 / 불러오기 / 실시간 전장 반영
+   * 몬스터 · 보스 개별 커스텀 저장 / 투명 PNG 내보내기·불러오기 / 실시간 전장 반영
    * ============================================================================
    */
+  hasCustomEnemyImage(enemyId) {
+    return Boolean(this.customEnemyImageUrls && this.customEnemyImageUrls[enemyId]);
+  }
+
   isEnemyCustomized(enemyId) {
-    return Boolean(this.customEnemies && this.customEnemies[enemyId]);
+    return Boolean((this.customEnemies && this.customEnemies[enemyId]) || this.hasCustomEnemyImage(enemyId));
+  }
+
+  decodeImageElement(dataUrl) {
+    return new Promise((resolve) => {
+      if (!dataUrl || typeof Image === 'undefined') {
+        resolve(null);
+        return;
+      }
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = dataUrl;
+    });
+  }
+
+  async loadCustomEnemyImages() {
+    if (!this.imageStore) return;
+    try {
+      const savedMap = await this.imageStore.getAll();
+      let loadedAny = false;
+      for (const [enemyId, dataUrl] of Object.entries(savedMap || {})) {
+        if (!DEFAULT_ENEMIES[enemyId] || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) continue;
+        this.customEnemyImageUrls[enemyId] = dataUrl;
+        const imgEl = await this.decodeImageElement(dataUrl);
+        if (imgEl) {
+          this.customEnemyImages[enemyId] = imgEl;
+          loadedAny = true;
+        }
+      }
+      if (loadedAny && this.menuOpen && this.activeMenuTab === 'enemies' && !this.editingEnemyId) {
+        this.renderMenuTab('enemies');
+      }
+    } catch (_) {}
+  }
+
+  async setCustomEnemyImage(enemyId, dataUrl) {
+    if (!DEFAULT_ENEMIES[enemyId]) return;
+    if (!dataUrl) {
+      delete this.customEnemyImageUrls[enemyId];
+      delete this.customEnemyImages[enemyId];
+      if (this.imageStore) await this.imageStore.remove(enemyId);
+      return;
+    }
+    this.customEnemyImageUrls[enemyId] = dataUrl;
+    const imgEl = await this.decodeImageElement(dataUrl);
+    if (imgEl) {
+      this.customEnemyImages[enemyId] = imgEl;
+    }
+    if (this.imageStore) await this.imageStore.set(enemyId, dataUrl);
+  }
+
+  getCustomEnemyImage(enemy) {
+    if (!enemy) return null;
+    if (enemy.overrideImageEl) return enemy.overrideImageEl;
+    const img = this.customEnemyImages && this.customEnemyImages[enemy.type];
+    if (img && img.complete !== false && (img.naturalWidth === undefined || img.naturalWidth > 0)) {
+      return img;
+    }
+    return null;
+  }
+
+  renderEnemyToExportCanvas(enemyId, cfg, customImgEl = null) {
+    const size = ENEMY_IMAGE_EXPORT_SIZE;
+    const offscreen = document.createElement('canvas');
+    offscreen.width = size;
+    offscreen.height = size;
+    const octx = offscreen.getContext('2d');
+    if (!octx) return offscreen;
+
+    octx.clearRect(0, 0, size, size);
+    const enemyObj = {
+      uid: 3,
+      type: enemyId,
+      visualType: (cfg && cfg.visualType) || enemyId,
+      accessory: (cfg && cfg.accessory) || 'none',
+      color: (cfg && cfg.color) || DEFAULT_ENEMIES[enemyId].color,
+      customColor: Boolean(cfg && cfg.customColor),
+      isBoss: Boolean(DEFAULT_ENEMIES[enemyId] && DEFAULT_ENEMIES[enemyId].isBoss),
+      overrideImageEl: customImgEl || null
+    };
+
+    // 로컬 좌표 (-29..+29, -32.6..+25.4) -> 256x256 투명 PNG에 1:1 정밀 매핑
+    const unitScale = size / 58;
+    octx.save();
+    octx.translate(size * 0.5, size * 0.5 + 3.6 * unitScale);
+    octx.scale(unitScale, unitScale);
+    this.drawEnemyBody(octx, enemyObj, 1.2, 0, 0);
+    octx.restore();
+    return offscreen;
+  }
+
+  dataUrlToBlob(dataUrl) {
+    const parts = String(dataUrl).split(',');
+    const mimeMatch = parts[0].match(/:(.*?);/);
+    const mime = mimeMatch ? mimeMatch[1] : 'image/png';
+    const binary = atob(parts[1] || '');
+    const arr = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      arr[i] = binary.charCodeAt(i);
+    }
+    return new Blob([arr], { type: mime });
+  }
+
+  async exportEnemyPng(enemyId, cfg, customImgEl = null) {
+    const def = DEFAULT_ENEMIES[enemyId];
+    if (!def) return { canceled: true };
+    const safeName = String((cfg && cfg.name) || def.name)
+      .replace(/[<>:"/\\|?*\s]+/g, '_')
+      .slice(0, 24);
+    const fileName = `defenders1_${enemyId}_${safeName || enemyId}.png`;
+
+    const canvas = this.renderEnemyToExportCanvas(enemyId, cfg || CONFIG.ENEMIES[enemyId], customImgEl);
+    const dataUrl = canvas.toDataURL('image/png');
+
+    try {
+      // 1) Electron 데스크톱 앱: 네이티브 경로 지정 저장 대화상자
+      if (window.defendersDesktop && typeof window.defendersDesktop.savePngFile === 'function') {
+        const res = await window.defendersDesktop.savePngFile(fileName, dataUrl);
+        if (res && res.canceled) {
+          this.showToast('그림 파일 저장이 취소되었습니다.');
+          return res;
+        }
+        if (res && res.error) {
+          this.showToast(`⚠️ 그림 저장 오류: ${res.error}`);
+          return res;
+        }
+        this.showToast(`🖼️ 그림 파일 저장 완료! (${res && res.filePath ? res.filePath : fileName})`);
+        return res;
+      }
+
+      // 2) 웹 브라우저(Chrome/Edge 등): File System Access API 경로 지정 탐색기 창
+      if (typeof window.showSaveFilePicker === 'function') {
+        try {
+          const handle = await window.showSaveFilePicker({
+            suggestedName: fileName,
+            types: [
+              {
+                description: '투명 PNG 그림 파일 (*.png)',
+                accept: { 'image/png': ['.png'] }
+              }
+            ]
+          });
+          const writable = await handle.createWritable();
+          await writable.write(this.dataUrlToBlob(dataUrl));
+          await writable.close();
+          this.showToast(`🖼️ 선택한 위치에 그림 파일 저장 완료! (${handle.name || fileName})`);
+          return { canceled: false, filePath: handle.name || fileName };
+        } catch (err) {
+          if (err && err.name === 'AbortError') {
+            this.showToast('그림 파일 저장이 취소되었습니다.');
+            return { canceled: true };
+          }
+        }
+      }
+
+      // 3) 모바일 / 미지원 브라우저 폴백: 투명 PNG 즉시 다운로드
+      const blob = this.dataUrlToBlob(dataUrl);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+      this.showToast(`🖼️ 투명 PNG(${ENEMY_IMAGE_EXPORT_SIZE}×${ENEMY_IMAGE_EXPORT_SIZE}) 저장 완료!`);
+      return { canceled: false, filePath: fileName };
+    } catch (_) {
+      this.showToast('⚠️ 그림 파일 저장에 실패했습니다.');
+      return { canceled: false, error: 'export_failed' };
+    }
+  }
+
+  normalizeImageElementToPngDataUrl(img) {
+    const target = ENEMY_IMAGE_EXPORT_SIZE;
+    const origW = Math.max(1, img.naturalWidth || img.width || target);
+    const origH = Math.max(1, img.naturalHeight || img.height || target);
+    const canvas = document.createElement('canvas');
+    canvas.width = target;
+    canvas.height = target;
+    const nctx = canvas.getContext('2d');
+    if (!nctx) return null;
+
+    nctx.clearRect(0, 0, target, target);
+    nctx.imageSmoothingEnabled = true;
+    if ('imageSmoothingQuality' in nctx) {
+      nctx.imageSmoothingQuality = 'high';
+    }
+
+    if (origW === target && origH === target) {
+      // 내보낸 256x256 투명 PNG를 그대로 수정해 다시 넣는 경우 픽셀 1:1 유지
+      nctx.drawImage(img, 0, 0, target, target);
+    } else {
+      // 어떤 크기·비율의 이미지든 왜곡 없이 투명 256x256 캔버스 중앙에 자동 맞춤
+      const scale = Math.min(target / origW, target / origH);
+      const drawW = Math.max(1, Math.round(origW * scale));
+      const drawH = Math.max(1, Math.round(origH * scale));
+      const dx = Math.round((target - drawW) * 0.5);
+      const dy = Math.round((target - drawH) * 0.5);
+      nctx.drawImage(img, dx, dy, drawW, drawH);
+    }
+
+    return {
+      dataUrl: canvas.toDataURL('image/png'),
+      origW,
+      origH,
+      resized: origW !== target || origH !== target
+    };
+  }
+
+  importEnemyImageFile(file) {
+    return new Promise((resolve, reject) => {
+      if (!file) {
+        reject(new Error('파일이 선택되지 않았습니다.'));
+        return;
+      }
+      const isImageType =
+        (file.type && file.type.startsWith('image/')) ||
+        /\.(png|jpe?g|webp|gif|bmp|svg)$/i.test(file.name || '');
+      if (!isImageType) {
+        reject(new Error('PNG, JPG, WebP 등 그림 파일만 불러올 수 있습니다.'));
+        return;
+      }
+      if (file.size > ENEMY_IMAGE_MAX_RAW_BYTES) {
+        reject(new Error('파일 용량이 20MB를 초과합니다. 20MB 이하의 그림 파일을 선택해 주세요.'));
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const rawUrl = String(reader.result || '');
+          const img = await this.decodeImageElement(rawUrl);
+          if (!img) {
+            reject(new Error('그림 파일을 읽을 수 없습니다. 손상되지 않은 이미지인지 확인해 주세요.'));
+            return;
+          }
+          const normalized = this.normalizeImageElementToPngDataUrl(img);
+          if (!normalized || !normalized.dataUrl) {
+            reject(new Error('이미지 변환 중 오류가 발생했습니다.'));
+            return;
+          }
+          const normalizedImg = (await this.decodeImageElement(normalized.dataUrl)) || img;
+          resolve({
+            dataUrl: normalized.dataUrl,
+            imageEl: normalizedImg,
+            origW: normalized.origW,
+            origH: normalized.origH,
+            resized: normalized.resized
+          });
+        } catch (err) {
+          reject(err);
+        }
+      };
+      reader.onerror = () => reject(new Error('파일을 읽는 중 오류가 발생했습니다.'));
+      reader.readAsDataURL(file);
+    });
   }
 
   sanitizeEnemyDraft(enemyId, raw) {
@@ -1903,12 +2322,17 @@ class DefendersGame {
     }
   }
 
-  saveSingleCustomEnemy(enemyId, rawDraft) {
+  async saveSingleCustomEnemy(enemyId, rawDraft, imageDataUrl = undefined) {
     if (!DEFAULT_ENEMIES[enemyId]) return null;
     const clean = this.sanitizeEnemyDraft(enemyId, rawDraft);
     this.customEnemies[enemyId] = clean;
     this.applyEnemyOverride(enemyId, clean);
     this.saveCustomEnemiesStorage();
+
+    if (imageDataUrl !== undefined) {
+      await this.setCustomEnemyImage(enemyId, imageDataUrl);
+    }
+
     if (this.sound) this.sound.playUpgrade();
     this.showToast(`💾 ${clean.emoji} ${clean.name} 저장 완료! 게임에 즉시 적용됩니다.`);
     return clean;
@@ -1918,6 +2342,11 @@ class DefendersGame {
     const def = DEFAULT_ENEMIES[enemyId];
     if (!def) return;
     delete this.customEnemies[enemyId];
+    delete this.customEnemyImageUrls[enemyId];
+    delete this.customEnemyImages[enemyId];
+    if (this.imageStore) {
+      this.imageStore.remove(enemyId);
+    }
     Object.assign(CONFIG.ENEMIES[enemyId], JSON.parse(JSON.stringify(def)), {
       visualType: enemyId,
       accessory: 'none',
@@ -1928,7 +2357,7 @@ class DefendersGame {
     }
     this.syncActiveEnemiesWithConfig(enemyId);
     this.saveCustomEnemiesStorage();
-    this.showToast(`↺ ${def.emoji} ${def.name} 기본값으로 복원되었습니다.`);
+    this.showToast(`↺ ${def.emoji} ${def.name} 기본값(그림 포함)으로 복원되었습니다.`);
   }
 
   resetAllCustomEnemies() {
@@ -1945,55 +2374,22 @@ class DefendersGame {
       this.syncActiveEnemiesWithConfig(enemyId);
     }
     this.customEnemies = {};
-    this.saveCustomEnemiesStorage();
-    this.showToast('🔄 모든 몬스터·보스 도감이 기본값으로 초기화되었습니다.');
-  }
-
-  exportSingleEnemyJson(enemyId, rawDraft) {
-    const clean = this.sanitizeEnemyDraft(enemyId, rawDraft);
-    const payload = {
-      app: 'defenders1',
-      version: 1,
-      enemyId,
-      character: clean
-    };
-    try {
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `defenders1_${enemyId}_custom.json`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 500);
-      this.showToast(`📥 ${clean.name} 파일(${a.download}) 저장 완료!`);
-    } catch (_) {
-      this.showToast('파일 저장을 지원하지 않는 환경입니다.');
+    this.customEnemyImageUrls = {};
+    this.customEnemyImages = {};
+    if (this.imageStore) {
+      this.imageStore.clear();
     }
-  }
-
-  importSingleEnemyJson(enemyId, file, onLoaded) {
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const parsed = JSON.parse(String(reader.result || ''));
-        const source = parsed && parsed.character ? parsed.character : parsed;
-        const clean = this.sanitizeEnemyDraft(enemyId, source);
-        if (typeof onLoaded === 'function') onLoaded(clean);
-        this.showToast(`📂 ${clean.emoji} ${clean.name} 설정을 불러왔습니다. 저장 버튼을 눌러 적용하세요.`);
-      } catch (_) {
-        this.showToast('⚠️ 올바른 캐릭터 JSON 파일이 아닙니다.');
-      }
-    };
-    reader.readAsText(file);
+    this.saveCustomEnemiesStorage();
+    this.showToast('🔄 모든 몬스터·보스 도감(커스텀 그림 포함)이 기본값으로 초기화되었습니다.');
   }
 
   renderEnemyEditor(container, enemyId) {
     const cfg = CONFIG.ENEMIES[enemyId];
     const gInfo = CONFIG.LORE.enemyGuides[enemyId] || { role: '몬스터', desc: '' };
     if (!cfg) return;
+
+    let pendingImageDataUrl = this.customEnemyImageUrls[enemyId] || null;
+    let pendingImageEl = this.customEnemyImages[enemyId] || null;
 
     const visualOptionsHtml = ENEMY_VISUAL_OPTIONS.map(
       (opt) =>
@@ -2018,6 +2414,8 @@ class DefendersGame {
           <canvas class="editor-preview-canvas" id="editorPreviewCanvas" width="120" height="120"></canvas>
           <div class="editor-preview-name" id="editorPreviewName">${escapeHtml(cfg.emoji)} ${escapeHtml(cfg.name)}</div>
           <div class="bestiary-toolbar-note" id="editorPreviewMeta">크기 ${cfg.radius} · HP ${cfg.maxHp} · 공격 ${cfg.atk}</div>
+          <div class="editor-image-status" id="editorImageStatus"></div>
+          <div class="editor-image-tip">권장 256×256 투명 PNG<br />큰·다른 비율 그림도 자동 맞춤</div>
         </div>
 
         <div class="editor-form-grid">
@@ -2035,7 +2433,7 @@ class DefendersGame {
           </div>
 
           <div class="editor-field">
-            <label for="edVisualType">외형 모델</label>
+            <label for="edVisualType">기본 외형 모델</label>
             <select id="edVisualType">${visualOptionsHtml}</select>
           </div>
           <div class="editor-field">
@@ -2095,10 +2493,11 @@ class DefendersGame {
 
       <div class="editor-actions">
         <div class="editor-actions-left">
-          <button type="button" class="mini-action-btn" id="editorExportBtn">📥 파일 저장(.json)</button>
-          <button type="button" class="mini-action-btn" id="editorImportBtn">📂 파일 불러오기</button>
-          <input type="file" id="editorImportInput" accept=".json,application/json" style="display:none;" />
-          <button type="button" class="mini-action-btn danger-btn" id="editorResetOneBtn">↺ 기본값 복원</button>
+          <button type="button" class="mini-action-btn" id="editorExportPngBtn">🖼️ 그림 파일로 저장 (.png)</button>
+          <button type="button" class="mini-action-btn edit-btn" id="editorImportImgBtn">📂 수정한 그림 불러오기</button>
+          <input type="file" id="editorImportImgInput" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/svg+xml,image/*" style="display:none;" />
+          <button type="button" class="mini-action-btn" id="editorClearImgBtn">🧹 기본 그림으로</button>
+          <button type="button" class="mini-action-btn danger-btn" id="editorResetOneBtn">↺ 전체 기본값 복원</button>
         </div>
         <div class="editor-actions-right">
           <button type="button" class="mini-action-btn" id="editorCancelBtn">← 취소</button>
@@ -2130,6 +2529,7 @@ class DefendersGame {
     const previewCanvas = panel.querySelector('#editorPreviewCanvas');
     const previewName = panel.querySelector('#editorPreviewName');
     const previewMeta = panel.querySelector('#editorPreviewMeta');
+    const imageStatus = panel.querySelector('#editorImageStatus');
 
     const readDraft = () =>
       this.sanitizeEnemyDraft(enemyId, {
@@ -2173,6 +2573,10 @@ class DefendersGame {
       const def = DEFAULT_ENEMIES[enemyId];
       previewName.textContent = `${draft.emoji} ${draft.name}`;
       previewMeta.textContent = `크기 ${draft.radius} · HP ${draft.maxHp} · 공격 ${draft.atk} · 저항 ${Math.round(draft.rangedResist * 100)}%`;
+      if (imageStatus) {
+        imageStatus.textContent = pendingImageDataUrl ? '🖼️ 커스텀 그림 적용됨' : '🎨 기본 일러스트 사용 중';
+        imageStatus.classList.toggle('has-image', Boolean(pendingImageDataUrl));
+      }
       this.renderEnemyPortrait(
         previewCanvas,
         {
@@ -2182,7 +2586,9 @@ class DefendersGame {
           customColor: draft.color.toLowerCase() !== def.color.toLowerCase(),
           radius: draft.radius,
           visualType: draft.visualType,
-          accessory: draft.accessory
+          accessory: draft.accessory,
+          overrideImageEl: pendingImageEl || null,
+          useNoCustomImage: !pendingImageDataUrl
         },
         120
       );
@@ -2202,35 +2608,61 @@ class DefendersGame {
     panel.querySelector('#editorBackTopBtn').addEventListener('click', backToList);
     panel.querySelector('#editorCancelBtn').addEventListener('click', backToList);
 
-    panel.querySelector('#editorSaveBtn').addEventListener('click', () => {
-      this.saveSingleCustomEnemy(enemyId, readDraft());
+    panel.querySelector('#editorSaveBtn').addEventListener('click', async () => {
+      await this.saveSingleCustomEnemy(enemyId, readDraft(), pendingImageDataUrl);
       this.editingEnemyId = null;
       this.renderMenuTab('enemies');
     });
 
+    panel.querySelector('#editorClearImgBtn').addEventListener('click', () => {
+      pendingImageDataUrl = null;
+      pendingImageEl = null;
+      updatePreview();
+      this.showToast('🧹 기본 일러스트로 되돌렸습니다. 저장 버튼을 눌러 적용하세요.');
+    });
+
     panel.querySelector('#editorResetOneBtn').addEventListener('click', () => {
       this.resetSingleCustomEnemy(enemyId);
+      pendingImageDataUrl = null;
+      pendingImageEl = null;
       const restored = this.sanitizeEnemyDraft(enemyId, CONFIG.ENEMIES[enemyId]);
       applyDraftToInputs(restored);
       updatePreview();
     });
 
-    panel.querySelector('#editorExportBtn').addEventListener('click', () => {
-      this.exportSingleEnemyJson(enemyId, readDraft());
+    panel.querySelector('#editorExportPngBtn').addEventListener('click', () => {
+      const draft = readDraft();
+      const def = DEFAULT_ENEMIES[enemyId];
+      this.exportEnemyPng(
+        enemyId,
+        {
+          ...draft,
+          customColor: draft.color.toLowerCase() !== def.color.toLowerCase()
+        },
+        pendingImageEl
+      );
     });
 
-    const importInput = panel.querySelector('#editorImportInput');
-    panel.querySelector('#editorImportBtn').addEventListener('click', () => {
-      importInput.value = '';
-      importInput.click();
+    const importImgInput = panel.querySelector('#editorImportImgInput');
+    panel.querySelector('#editorImportImgBtn').addEventListener('click', () => {
+      importImgInput.value = '';
+      importImgInput.click();
     });
-    importInput.addEventListener('change', (e) => {
+    importImgInput.addEventListener('change', async (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
-      this.importSingleEnemyJson(enemyId, file, (loadedDraft) => {
-        applyDraftToInputs(loadedDraft);
+      try {
+        const res = await this.importEnemyImageFile(file);
+        pendingImageDataUrl = res.dataUrl;
+        pendingImageEl = res.imageEl;
         updatePreview();
-      });
+        const resizeMsg = res.resized
+          ? `(${res.origW}×${res.origH} → ${ENEMY_IMAGE_EXPORT_SIZE}×${ENEMY_IMAGE_EXPORT_SIZE} 자동 맞춤)`
+          : `(${ENEMY_IMAGE_EXPORT_SIZE}×${ENEMY_IMAGE_EXPORT_SIZE})`;
+        this.showToast(`🖼️ 그림 불러오기 완료 ${resizeMsg}! 저장 버튼을 눌러 게임에 적용하세요.`);
+      } catch (err) {
+        this.showToast(`⚠️ ${err && err.message ? err.message : '그림 파일을 불러올 수 없습니다.'}`);
+      }
     });
 
     updatePreview();
@@ -2281,7 +2713,9 @@ class DefendersGame {
         accessory: enemyCfg.accessory || 'none',
         color: enemyCfg.color,
         customColor: Boolean(enemyCfg.customColor),
-        isBoss: Boolean(enemyCfg.isBoss)
+        isBoss: Boolean(enemyCfg.isBoss),
+        overrideImageEl: enemyCfg.overrideImageEl || null,
+        useNoCustomImage: Boolean(enemyCfg.useNoCustomImage)
       },
       1.2,
       0,
@@ -4658,6 +5092,8 @@ class DefendersGame {
     const cBase = useCustom ? enemy.color : null;
     const cDark = useCustom ? shadeHex(enemy.color, -46) : null;
 
+    const customImg = enemy.useNoCustomImage ? null : this.getCustomEnemyImage(enemy);
+
     // 배경 오라 (화염 / 서리)
     if (acc === 'fireAura' || acc === 'iceAura') {
       const isFire = acc === 'fireAura';
@@ -4681,7 +5117,16 @@ class DefendersGame {
       ctx.restore();
     }
 
-    if (model === 'bat') {
+    if (customImg) {
+      // 사용자가 수정·적용한 커스텀 투명 PNG 그림 렌더링 (내보내기 256×256 규격과 1:1 정밀 매핑)
+      ctx.save();
+      const tilt = -swing * 0.16 + Math.sin(stride) * 0.035;
+      if (tilt !== 0) {
+        ctx.rotate(tilt);
+      }
+      ctx.drawImage(customImg, -29, -32.6, 58, 58);
+      ctx.restore();
+    } else if (model === 'bat') {
       const flap = Math.sin(nowSec * 19 + enemy.uid) * 10.5;
       const wingGrad = ctx.createLinearGradient(-22, -12, 22, 8);
       wingGrad.addColorStop(0, useCustom ? cBase : '#4338ca');

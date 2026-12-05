@@ -1767,6 +1767,28 @@ body {
   color: #f8fafc;
 }
 
+.editor-image-status {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: #1e293b;
+  border: 1px solid #334155;
+  color: #94a3b8;
+}
+
+.editor-image-status.has-image {
+  background: rgba(16, 185, 129, 0.2);
+  border-color: #10b981;
+  color: #6ee7b7;
+}
+
+.editor-image-tip {
+  font-size: 10px;
+  color: #94a3b8;
+  line-height: 1.38;
+}
+
 .editor-form-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

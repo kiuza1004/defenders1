@@ -17,6 +17,7 @@
       "style.css",
       "game.js",
       "main.js",
+      "preload.js",
       "package.json"
     ],
     "directories": {
