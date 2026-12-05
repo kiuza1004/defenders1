@@ -20,13 +20,13 @@ const CONFIG = {
   },
 
   ECONOMY: {
-    initialCost: 28,
+    initialCost: 24,
     maxCost: 50,
-    costRegenPerSec: 2.2,
-    initialGold: 90,
+    costRegenPerSec: 1.9,
+    initialGold: 60,
     maxPartyUnits: 10,
     retreatRefundRatio: 0.5,
-    waveClearHealRatio: 0.5
+    waveClearHealRatio: 0.25
   },
 
   BASE: {
@@ -46,35 +46,37 @@ const CONFIG = {
       role: '저지·탱커',
       emoji: '🛡️',
       color: '#3b82f6',
-      cost: 12,
-      maxHp: 480,
-      atk: 26,
-      def: 12,
+      cost: 11,
+      maxHp: 560,
+      atk: 28,
+      def: 16,
       heal: 0,
-      attackInterval: 1.15,
-      range: 82,
+      attackInterval: 1.12,
+      range: 86,
       blockCount: 3,
       cleaveTargets: 1,
-      critChance: 0.05,
+      armorPierce: 0.15,
+      critChance: 0.06,
       critMultiplier: 1.5,
       preferredCols: [4, 5, 3, 2, 1, 0]
     },
     warrior: {
       id: 'warrior',
       name: '전사',
-      role: '근접·광역딜',
+      role: '근접·관통딜',
       emoji: '⚔️',
       color: '#ef4444',
-      cost: 14,
-      maxHp: 320,
-      atk: 54,
-      def: 6,
+      cost: 13,
+      maxHp: 390,
+      atk: 58,
+      def: 10,
       heal: 0,
-      attackInterval: 0.95,
-      range: 148,
+      attackInterval: 0.92,
+      range: 152,
       blockCount: 2,
       cleaveTargets: 2,
-      critChance: 0.15,
+      armorPierce: 0.35,
+      critChance: 0.16,
       critMultiplier: 1.6,
       preferredCols: [3, 4, 5, 2, 1, 0]
     },
@@ -84,17 +86,18 @@ const CONFIG = {
       role: '원거리·치명',
       emoji: '🏹',
       color: '#22c55e',
-      cost: 13,
-      maxHp: 185,
-      atk: 42,
-      def: 2,
+      cost: 15,
+      maxHp: 130,
+      atk: 26,
+      def: 1,
       heal: 0,
-      attackInterval: 0.75,
-      range: 370,
+      attackInterval: 0.92,
+      range: 340,
       blockCount: 1,
       cleaveTargets: 1,
-      critChance: 0.28,
-      critMultiplier: 1.7,
+      armorPierce: 0,
+      critChance: 0.22,
+      critMultiplier: 1.55,
       preferredCols: [1, 2, 0, 3, 4, 5]
     },
     cleric: {
@@ -104,14 +107,15 @@ const CONFIG = {
       emoji: '✨',
       color: '#eab308',
       cost: 12,
-      maxHp: 220,
-      atk: 24,
+      maxHp: 210,
+      atk: 20,
       def: 4,
-      heal: 48,
-      attackInterval: 1.2,
-      range: 290,
+      heal: 54,
+      attackInterval: 1.15,
+      range: 285,
       blockCount: 1,
       cleaveTargets: 1,
+      armorPierce: 0.2,
       critChance: 0.05,
       critMultiplier: 1.4,
       preferredCols: [0, 1, 2, 3, 4, 5]
@@ -209,15 +213,15 @@ const CONFIG = {
 
   UPGRADES: {
     maxLevel: 100,
-    heroBaseCost: 70,
-    heroCostStep: 28,
-    quadFactor: 0.035,
-    hpGrowthPerLv: 0.22,
-    atkGrowthPerLv: 0.22,
-    healGrowthPerLv: 0.24,
-    defGrowthPerLv: 2.6,
-    baseUpgradeCost: 75,
-    baseCostStep: 30
+    heroBaseCost: 75,
+    heroCostStep: 32,
+    quadFactor: 0.025,
+    hpGrowthPerLv: 0.16,
+    atkGrowthPerLv: 0.16,
+    healGrowthPerLv: 0.19,
+    defGrowthPerLv: 2.2,
+    baseUpgradeCost: 80,
+    baseCostStep: 34
   },
 
   ENEMIES: {
@@ -227,16 +231,17 @@ const CONFIG = {
       emoji: '👺',
       color: '#4ade80',
       radius: 17,
-      maxHp: 115,
-      atk: 18,
-      def: 1,
-      speed: 62,
+      maxHp: 175,
+      atk: 24,
+      def: 2,
+      speed: 78,
       range: 28,
-      attackInterval: 1.0,
+      attackInterval: 0.9,
       blockWeight: 1,
-      baseDamage: 25,
-      goldReward: 12,
-      costReward: 1.2
+      rangedResist: 0,
+      baseDamage: 30,
+      goldReward: 11,
+      costReward: 1.0
     },
     orc: {
       id: 'orc',
@@ -244,16 +249,17 @@ const CONFIG = {
       emoji: '👹',
       color: '#f97316',
       radius: 21,
-      maxHp: 250,
-      atk: 30,
-      def: 5,
-      speed: 44,
+      maxHp: 420,
+      atk: 38,
+      def: 8,
+      speed: 54,
       range: 32,
-      attackInterval: 1.25,
+      attackInterval: 1.15,
       blockWeight: 1,
-      baseDamage: 40,
-      goldReward: 18,
-      costReward: 1.6
+      rangedResist: 0.22,
+      baseDamage: 45,
+      goldReward: 16,
+      costReward: 1.4
     },
     skeleton: {
       id: 'skeleton',
@@ -261,16 +267,17 @@ const CONFIG = {
       emoji: '💀',
       color: '#cbd5e1',
       radius: 18,
-      maxHp: 155,
-      atk: 26,
-      def: 2,
-      speed: 46,
-      range: 215,
-      attackInterval: 1.35,
+      maxHp: 255,
+      atk: 36,
+      def: 4,
+      speed: 52,
+      range: 315,
+      attackInterval: 1.25,
       blockWeight: 1,
-      baseDamage: 30,
-      goldReward: 16,
-      costReward: 1.5
+      rangedResist: 0.1,
+      baseDamage: 35,
+      goldReward: 15,
+      costReward: 1.3
     },
     bat: {
       id: 'bat',
@@ -278,16 +285,17 @@ const CONFIG = {
       emoji: '🦇',
       color: '#38bdf8',
       radius: 15,
-      maxHp: 135,
-      atk: 24,
-      def: 1,
-      speed: 86,
+      maxHp: 215,
+      atk: 32,
+      def: 2,
+      speed: 108,
       range: 26,
-      attackInterval: 0.85,
+      attackInterval: 0.8,
       blockWeight: 1,
-      baseDamage: 28,
-      goldReward: 15,
-      costReward: 1.3
+      rangedResist: 0.12,
+      baseDamage: 32,
+      goldReward: 14,
+      costReward: 1.1
     },
     golem: {
       id: 'golem',
@@ -295,16 +303,17 @@ const CONFIG = {
       emoji: '🗿',
       color: '#a855f7',
       radius: 26,
-      maxHp: 640,
-      atk: 46,
-      def: 12,
-      speed: 28,
+      maxHp: 1150,
+      atk: 62,
+      def: 16,
+      speed: 36,
       range: 36,
-      attackInterval: 1.65,
+      attackInterval: 1.55,
       blockWeight: 2,
-      baseDamage: 75,
-      goldReward: 34,
-      costReward: 2.8
+      rangedResist: 0.45,
+      baseDamage: 85,
+      goldReward: 32,
+      costReward: 2.5
     },
     darkmage: {
       id: 'darkmage',
@@ -312,16 +321,17 @@ const CONFIG = {
       emoji: '🧙',
       color: '#c084fc',
       radius: 19,
-      maxHp: 240,
-      atk: 42,
-      def: 4,
-      speed: 38,
-      range: 265,
-      attackInterval: 1.5,
+      maxHp: 410,
+      atk: 58,
+      def: 6,
+      speed: 44,
+      range: 340,
+      attackInterval: 1.35,
       blockWeight: 1,
-      baseDamage: 45,
-      goldReward: 26,
-      costReward: 2.0
+      rangedResist: 0.15,
+      baseDamage: 50,
+      goldReward: 24,
+      costReward: 1.8
     },
     berserker: {
       id: 'berserker',
@@ -329,16 +339,17 @@ const CONFIG = {
       emoji: '🐗',
       color: '#fb7185',
       radius: 22,
-      maxHp: 420,
-      atk: 58,
-      def: 7,
-      speed: 64,
+      maxHp: 720,
+      atk: 78,
+      def: 10,
+      speed: 80,
       range: 32,
-      attackInterval: 0.95,
+      attackInterval: 0.88,
       blockWeight: 1,
-      baseDamage: 55,
-      goldReward: 30,
-      costReward: 2.2
+      rangedResist: 0.2,
+      baseDamage: 65,
+      goldReward: 28,
+      costReward: 2.0
     },
     ironknight: {
       id: 'ironknight',
@@ -346,16 +357,17 @@ const CONFIG = {
       emoji: '🤖',
       color: '#94a3b8',
       radius: 25,
-      maxHp: 880,
-      atk: 56,
-      def: 22,
-      speed: 31,
+      maxHp: 1500,
+      atk: 72,
+      def: 28,
+      speed: 40,
       range: 36,
-      attackInterval: 1.5,
+      attackInterval: 1.4,
       blockWeight: 2,
-      baseDamage: 85,
-      goldReward: 42,
-      costReward: 3.0
+      rangedResist: 0.55,
+      baseDamage: 95,
+      goldReward: 38,
+      costReward: 2.8
     },
     boss_troll: {
       id: 'boss_troll',
@@ -364,21 +376,22 @@ const CONFIG = {
       emoji: '🧌',
       color: '#10b981',
       radius: 32,
-      maxHp: 1550,
-      atk: 52,
-      def: 10,
-      speed: 26,
+      maxHp: 2800,
+      atk: 68,
+      def: 14,
+      speed: 31,
       range: 44,
-      attackInterval: 1.45,
+      attackInterval: 1.35,
       skillType: 'roar',
-      skillInterval: 7.0,
-      skillRadius: 175,
-      skillDamage: 36,
-      selfHealRatio: 0.07,
+      skillInterval: 6.2,
+      skillRadius: 185,
+      skillDamage: 48,
+      selfHealRatio: 0.08,
       blockWeight: 3,
-      baseDamage: 180,
-      goldReward: 160,
-      costReward: 6.0
+      rangedResist: 0.35,
+      baseDamage: 200,
+      goldReward: 150,
+      costReward: 5.5
     },
     boss_lich: {
       id: 'boss_lich',
@@ -387,21 +400,22 @@ const CONFIG = {
       emoji: '☠️',
       color: '#8b5cf6',
       radius: 32,
-      maxHp: 2150,
-      atk: 58,
-      def: 13,
-      speed: 24,
-      range: 235,
-      attackInterval: 1.4,
+      maxHp: 3800,
+      atk: 76,
+      def: 16,
+      speed: 28,
+      range: 320,
+      attackInterval: 1.3,
       skillType: 'necromancy',
-      skillInterval: 8.0,
-      skillRadius: 230,
-      allyHealRatio: 0.12,
+      skillInterval: 7.0,
+      skillRadius: 240,
+      allyHealRatio: 0.14,
       summonList: ['skeleton', 'bat'],
       blockWeight: 3,
-      baseDamage: 220,
-      goldReward: 240,
-      costReward: 7.0
+      rangedResist: 0.3,
+      baseDamage: 240,
+      goldReward: 220,
+      costReward: 6.5
     },
     boss_ifrit: {
       id: 'boss_ifrit',
@@ -410,20 +424,21 @@ const CONFIG = {
       emoji: '🔥',
       color: '#f97316',
       radius: 34,
-      maxHp: 3100,
-      atk: 74,
-      def: 18,
-      speed: 25,
+      maxHp: 5400,
+      atk: 94,
+      def: 22,
+      speed: 30,
       range: 48,
-      attackInterval: 1.45,
+      attackInterval: 1.35,
       skillType: 'inferno',
-      skillInterval: 6.5,
-      skillRadius: 215,
-      skillDamage: 66,
+      skillInterval: 5.8,
+      skillRadius: 225,
+      skillDamage: 82,
       blockWeight: 3,
-      baseDamage: 280,
-      goldReward: 340,
-      costReward: 8.0
+      rangedResist: 0.4,
+      baseDamage: 300,
+      goldReward: 310,
+      costReward: 7.5
     },
     boss_dragon: {
       id: 'boss_dragon',
@@ -432,20 +447,21 @@ const CONFIG = {
       emoji: '🐲',
       color: '#06b6d4',
       radius: 35,
-      maxHp: 3800,
-      atk: 82,
-      def: 21,
-      speed: 26,
-      range: 210,
-      attackInterval: 1.4,
+      maxHp: 6800,
+      atk: 105,
+      def: 25,
+      speed: 31,
+      range: 300,
+      attackInterval: 1.3,
       skillType: 'dragonBreath',
-      skillInterval: 6.2,
-      skillRadius: 240,
-      skillDamage: 74,
+      skillInterval: 5.5,
+      skillRadius: 250,
+      skillDamage: 92,
       blockWeight: 3,
-      baseDamage: 340,
-      goldReward: 460,
-      costReward: 10.0
+      rangedResist: 0.35,
+      baseDamage: 360,
+      goldReward: 420,
+      costReward: 9.0
     },
     boss_balrog: {
       id: 'boss_balrog',
@@ -454,22 +470,23 @@ const CONFIG = {
       emoji: '🐉',
       color: '#dc2626',
       radius: 36,
-      maxHp: 4500,
-      atk: 88,
-      def: 24,
-      speed: 23,
+      maxHp: 8500,
+      atk: 118,
+      def: 30,
+      speed: 28,
       range: 52,
-      attackInterval: 1.4,
+      attackInterval: 1.25,
       skillType: 'apocalypse',
-      skillInterval: 6.0,
-      skillRadius: 220,
-      skillDamage: 80,
-      meteorCount: 2,
-      meteorDamage: 72,
+      skillInterval: 5.2,
+      skillRadius: 235,
+      skillDamage: 105,
+      meteorCount: 3,
+      meteorDamage: 90,
       blockWeight: 4,
-      baseDamage: 400,
-      goldReward: 600,
-      costReward: 12.0
+      rangedResist: 0.42,
+      baseDamage: 450,
+      goldReward: 560,
+      costReward: 11.0
     }
   },
 
@@ -524,21 +541,21 @@ const CONFIG = {
     const isBossWave = isMidBoss || isMajorBoss;
 
     let pool;
-    if (w <= 2) {
-      pool = ['goblin', 'goblin', 'orc', 'skeleton'];
-    } else if (w <= 5) {
-      pool = ['goblin', 'orc', 'skeleton', 'orc', 'golem'];
-    } else if (w <= 12) {
-      pool = ['orc', 'skeleton', 'bat', 'bat', 'golem', 'darkmage'];
-    } else if (w <= 22) {
-      pool = ['bat', 'skeleton', 'golem', 'darkmage', 'berserker', 'orc'];
-    } else if (w <= 40) {
-      pool = ['bat', 'darkmage', 'berserker', 'golem', 'ironknight', 'berserker'];
+    if (w === 1) {
+      pool = ['goblin', 'orc', 'goblin', 'skeleton', 'orc'];
+    } else if (w <= 3) {
+      pool = ['goblin', 'orc', 'skeleton', 'bat', 'orc', 'golem'];
+    } else if (w <= 8) {
+      pool = ['orc', 'skeleton', 'bat', 'golem', 'darkmage', 'orc'];
+    } else if (w <= 18) {
+      pool = ['bat', 'skeleton', 'golem', 'darkmage', 'berserker', 'ironknight'];
+    } else if (w <= 35) {
+      pool = ['bat', 'darkmage', 'berserker', 'golem', 'ironknight', 'berserker', 'darkmage'];
     } else {
       pool = ['bat', 'darkmage', 'berserker', 'ironknight', 'darkmage', 'ironknight', 'berserker', 'golem'];
     }
 
-    const totalCount = Math.min(40, 10 + Math.floor(idx * 0.28) + (isBossWave ? 3 : 0));
+    const totalCount = Math.min(48, 12 + Math.floor(idx * 0.34) + (isBossWave ? 4 : 0));
     const enemies = [];
     for (let i = 0; i < totalCount; i++) {
       enemies.push(pool[(i * 3 + w) % pool.length]);
@@ -564,8 +581,9 @@ const CONFIG = {
       }
     }
 
-    const spawnInterval = Math.max(0.56, Number((1.82 - idx * 0.0125).toFixed(2)));
-    const baseClear = Math.round(105 + idx * 44 + Math.pow(idx, 1.62) * 6.2);
+    const spawnInterval = Math.max(0.42, Number((1.28 - idx * 0.009).toFixed(2)));
+    const squadSize = w >= 15 ? 3 : w >= 2 ? 2 : 1;
+    const baseClear = Math.round(95 + idx * 42 + Math.pow(idx, 1.58) * 5.8);
     const clearGold = isMajorBoss ? Math.round(baseClear * 1.45) : isMidBoss ? Math.round(baseClear * 1.22) : baseClear;
 
     CONFIG.WAVES.push({
@@ -573,6 +591,7 @@ const CONFIG = {
       isBossWave,
       title,
       spawnInterval,
+      squadSize,
       clearGold,
       enemies
     });
@@ -1272,10 +1291,10 @@ class DefendersGame {
 
     // 100웨이브 점진적 난이도 및 보상 스케일링
     const w = this.waveIndex;
-    const hpScale = 1 + w * 0.24 + Math.pow(w, 1.72) * 0.042;
-    const atkScale = 1 + w * 0.16 + Math.pow(w, 1.48) * 0.024;
-    const goldScale = 1 + w * 0.34 + Math.pow(w, 1.54) * 0.078;
-    const defBonus = Math.floor(w * 2.2);
+    const hpScale = 1 + w * 0.28 + Math.pow(w, 1.65) * 0.036;
+    const atkScale = 1 + w * 0.17 + Math.pow(w, 1.45) * 0.022;
+    const goldScale = 1 + w * 0.32 + Math.pow(w, 1.52) * 0.072;
+    const defBonus = Math.floor(w * 2.4);
     const maxHp = Math.round(cfg.maxHp * hpScale);
 
     if (cfg.isBoss && forcedType === null) {
@@ -1298,12 +1317,13 @@ class DefendersGame {
       hp: maxHp,
       atk: Math.round(cfg.atk * atkScale),
       def: cfg.def + defBonus,
-      speed: cfg.speed * (1 + Math.min(0.35, w * 0.004)),
+      speed: cfg.speed * (1 + Math.min(0.38, w * 0.0045)),
       range: cfg.range,
       attackInterval: cfg.attackInterval,
-      attackCooldown: 0.3,
+      attackCooldown: 0.25,
       attackAnim: 0,
       blockWeight: cfg.blockWeight,
+      rangedResist: cfg.rangedResist || 0,
       baseDamage: cfg.baseDamage,
       goldReward: Math.round(cfg.goldReward * goldScale),
       costReward: cfg.costReward,
@@ -1313,7 +1333,7 @@ class DefendersGame {
       slowRatio: 0,
       skillType: cfg.skillType || null,
       skillInterval: cfg.skillInterval || 0,
-      skillTimer: cfg.skillInterval ? cfg.skillInterval * 0.75 : 0,
+      skillTimer: cfg.skillInterval ? cfg.skillInterval * 0.65 : 0,
       skillCfg: cfg,
       atkScale
     });
@@ -1352,12 +1372,13 @@ class DefendersGame {
       atk: Math.round(cfg.atk * atkFactor),
       def: Math.round(cfg.def + lv * CONFIG.UPGRADES.defGrowthPerLv),
       heal: Math.round(cfg.heal * healFactor),
-      range: Math.round(cfg.range + (heroType === 'archer' ? lv * 2.2 : heroType === 'cleric' ? lv * 1.8 : 0)),
+      range: Math.round(cfg.range + (heroType === 'archer' ? lv * 1.2 : heroType === 'cleric' ? lv * 1.4 : 0)),
       attackInterval: cfg.attackInterval,
       blockCount: cfg.blockCount + bonusBlock,
       cleaveTargets: cfg.cleaveTargets + bonusCleave,
+      armorPierce: cfg.armorPierce || 0,
       healTargets,
-      critChance: Math.min(0.55, cfg.critChance + (heroType === 'archer' ? lv * 0.003 : 0))
+      critChance: Math.min(0.45, cfg.critChance + (heroType === 'archer' ? lv * 0.002 : 0))
     };
   }
 
@@ -1414,6 +1435,7 @@ class DefendersGame {
       hero.range = base.range;
       hero.baseAttackInterval = base.attackInterval;
       hero.cleaveTargets = base.cleaveTargets;
+      hero.armorPierce = base.armorPierce || 0;
       hero.healTargets = base.healTargets || 1;
       hero.critChance = base.critChance;
       hero.baseBlockCount =
@@ -1621,7 +1643,7 @@ class DefendersGame {
         for (const e of this.enemies) {
           if (e.hp <= 0) continue;
           if (getDistance(w.x, w.y, e.x, e.y) <= skill.radius) {
-            this.damageEnemy(e, rawDmg, true);
+            this.damageEnemy(e, rawDmg, true, { armorPierce: 0.4, isRanged: false });
             e.stunTimer = Math.max(e.stunTimer, skill.stunDuration);
             hitCount++;
           }
@@ -1647,7 +1669,7 @@ class DefendersGame {
             duration: 0.45,
             elapsed: 0
           });
-          this.damageEnemy(t, dmg, true);
+          this.damageEnemy(t, dmg, true, { isRanged: true });
           t.slowTimer = Math.max(t.slowTimer, skill.slowDuration);
           t.slowRatio = skill.slowRatio;
         }
@@ -1719,13 +1741,28 @@ class DefendersGame {
       this.globalBuffs.clericHasteTimer = Math.max(0, this.globalBuffs.clericHasteTimer - dt);
     }
 
-    // 3. 전투 페이즈 스폰 처리
+    // 3. 전투 페이즈 스폰 처리 (2단계부터 다중 라인 동시 돌격 분대 투입)
     if (this.phase === 'combat') {
       if (this.spawnQueue.length > 0) {
         this.spawnTimer -= dt;
         if (this.spawnTimer <= 0) {
-          this.spawnNextEnemy();
-          this.spawnTimer = this.currentSpawnInterval;
+          const waveCfg = CONFIG.WAVES[this.waveIndex];
+          const maxSquad = waveCfg && waveCfg.squadSize ? waveCfg.squadSize : 1;
+          const burstCount =
+            maxSquad > 1 && this.spawnQueue.length >= 2 && this.spawnQueue.length % 2 === 0
+              ? Math.min(maxSquad, this.spawnQueue.length)
+              : 1;
+          const startLane = Math.floor(Math.random() * CONFIG.CANVAS.lanes);
+          for (let b = 0; b < burstCount; b++) {
+            const nextType = this.spawnQueue[0];
+            const forcedLane = CONFIG.ENEMIES[nextType] && CONFIG.ENEMIES[nextType].isBoss
+              ? 1
+              : burstCount > 1
+                ? (startLane + b) % CONFIG.CANVAS.lanes
+                : null;
+            this.spawnNextEnemy(null, forcedLane);
+          }
+          this.spawnTimer = this.currentSpawnInterval * (burstCount > 1 ? 1.35 : 1);
         }
       }
     }
@@ -1827,7 +1864,7 @@ class DefendersGame {
         const hitTargets = candidates.slice(0, hero.cleaveTargets);
         this.sound.playMelee(isCrit);
         for (const target of hitTargets) {
-          this.damageEnemy(target, dmg, isCrit);
+          this.damageEnemy(target, dmg, isCrit, { armorPierce: hero.armorPierce || 0, isRanged: false });
           this.effects.push({
             type: 'slash',
             x: target.x,
@@ -1850,6 +1887,8 @@ class DefendersGame {
           speed: hero.type === 'archer' ? 540 : 420,
           value: dmg,
           isCrit,
+          isRanged: hero.type === 'archer',
+          armorPierce: hero.armorPierce || 0,
           color: hero.type === 'archer' ? '#4ade80' : '#fef08a'
         });
       }
@@ -1910,10 +1949,10 @@ class DefendersGame {
         }
       }
 
-      // 공격 가능 영웅 판별 (저지 중이거나 원거리 적의 사거리 내 전열 영웅)
+      // 공격 가능 영웅 판별 (저지 중이거나 원거리 적의 사거리 내 전열/인접 라인 영웅)
       let attackTarget = blocker;
       if (!attackTarget && enemy.range > 60) {
-        const inRangeHeroes = this.heroes
+        const sameLaneHeroes = this.heroes
           .filter(
             (h) =>
               h.hp > 0 &&
@@ -1922,8 +1961,15 @@ class DefendersGame {
               enemy.x - h.x <= enemy.range
           )
           .sort((a, b) => b.x - a.x);
-        if (inRangeHeroes.length > 0) {
-          attackTarget = inRangeHeroes[0];
+        if (sameLaneHeroes.length > 0) {
+          attackTarget = sameLaneHeroes[0];
+        } else {
+          const nearHeroes = this.heroes
+            .filter((h) => h.hp > 0 && enemy.x > h.x && getDistance(enemy.x, enemy.y, h.x, h.y) <= enemy.range)
+            .sort((a, b) => b.x - a.x);
+          if (nearHeroes.length > 0) {
+            attackTarget = nearHeroes[0];
+          }
         }
       }
 
@@ -1948,9 +1994,12 @@ class DefendersGame {
           }
           enemy.attackCooldown = enemy.attackInterval;
         }
-      } else {
-        // 이동
-        const moveSpeed = enemy.speed * (enemy.slowTimer > 0 ? 1 - enemy.slowRatio : 1);
+      }
+
+      // 저지되지 않은 적은 계속 전진 (원거리 적은 사격 직후 짧은 모션 후 천천히 전진해 교착 방지)
+      if (!blocker && (!attackTarget || (enemy.range > 60 && enemy.attackAnim <= 0))) {
+        const advanceFactor = attackTarget ? 0.55 : 1;
+        const moveSpeed = enemy.speed * advanceFactor * (enemy.slowTimer > 0 ? 1 - enemy.slowRatio : 1);
         enemy.x -= moveSpeed * dt;
 
         // 성문 도달 시 기지 피해
@@ -2108,16 +2157,24 @@ class DefendersGame {
     }
   }
 
-  damageEnemy(enemy, rawDamage, isCrit = false) {
+  damageEnemy(enemy, rawDamage, isCrit = false, options = {}) {
     if (enemy.hp <= 0) return;
-    const finalDmg = Math.max(1, rawDamage - enemy.def);
+    const pierce = options.armorPierce || 0;
+    const effectiveDef = Math.round(enemy.def * (1 - pierce));
+    let finalDmg = Math.max(1, rawDamage - effectiveDef);
+
+    const resisted = Boolean(options.isRanged && enemy.rangedResist > 0);
+    if (resisted) {
+      finalDmg = Math.max(1, Math.round(finalDmg * (1 - enemy.rangedResist)));
+    }
+
     enemy.hp -= finalDmg;
 
     this.addFloatingText(
       enemy.x + (Math.random() - 0.5) * 14,
       enemy.y - enemy.radius - 6,
-      isCrit ? `💥${finalDmg}!` : `-${finalDmg}`,
-      isCrit ? '#fbbf24' : '#f8fafc'
+      isCrit ? `💥${finalDmg}!` : resisted ? `🛡️-${finalDmg}` : `-${finalDmg}`,
+      isCrit ? '#fbbf24' : resisted ? '#94a3b8' : '#f8fafc'
     );
 
     if (enemy.hp <= 0 && !enemy.rewarded) {
@@ -2159,7 +2216,10 @@ class DefendersGame {
         if (dist <= p.speed * dt + 8) {
           if (target) {
             if (p.isCrit) this.sound.playMelee(true);
-            this.damageEnemy(target, p.value, p.isCrit);
+            this.damageEnemy(target, p.value, p.isCrit, {
+              isRanged: Boolean(p.isRanged),
+              armorPierce: p.armorPierce || 0
+            });
           }
           this.projectiles.splice(i, 1);
           continue;
@@ -2810,25 +2870,117 @@ class DefendersGame {
     }
   }
 
+  drawGlossyEye(ctx, x, y, rx, ry, irisColor, blinking = false, fierce = false) {
+    if (blinking) {
+      ctx.strokeStyle = '#1e1b2e';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(x, y + 0.5, rx, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+      return;
+    }
+
+    // 흰자 + 어두운 홍채 베이스
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx + 0.6, ry + 0.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#171326';
+    ctx.beginPath();
+    ctx.ellipse(x + 0.3, y, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 하단 컬러 홍채 광채
+    ctx.fillStyle = irisColor;
+    ctx.beginPath();
+    ctx.arc(x + 0.4, y + ry * 0.32, rx * 0.72, 0, Math.PI);
+    ctx.fill();
+
+    // 상단 화이트 반짝임(캐치라이트)
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(x - rx * 0.22, y - ry * 0.35, Math.max(0.75, rx * 0.38), 0, Math.PI * 2);
+    ctx.fill();
+
+    if (fierce) {
+      ctx.strokeStyle = '#1e1b2e';
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.moveTo(x - rx - 1, y - ry - 1.2);
+      ctx.lineTo(x + rx + 1, y - ry + 0.4);
+      ctx.stroke();
+    }
+  }
+
+  drawCuteHeroHead(ctx, opts) {
+    const { irisColor, blinking, swinging, expression = 'happy' } = opts;
+    // 입체 복숭아빛 피부 그라데이션
+    const skinGrad = ctx.createRadialGradient(-2, -14, 1.5, 0, -11, 10.5);
+    skinGrad.addColorStop(0, '#fff5ec');
+    skinGrad.addColorStop(0.72, '#fed7ba');
+    skinGrad.addColorStop(1, '#f3b289');
+
+    ctx.fillStyle = skinGrad;
+    ctx.strokeStyle = '#4a2511';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.ellipse(0, -11, 9.2, 8.6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // 발그레한 볼터치
+    ctx.fillStyle = 'rgba(251, 113, 133, 0.46)';
+    ctx.beginPath();
+    ctx.ellipse(-3.6, -8.5, 2.3, 1.3, 0, 0, Math.PI * 2);
+    ctx.ellipse(5.8, -8.5, 2.1, 1.25, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 크고 반짝이는 눈 2개 (우측 3/4 시선)
+    this.drawGlossyEye(ctx, -1.2, -11.2, 2.1, 2.6, irisColor, blinking, expression === 'fierce');
+    this.drawGlossyEye(ctx, 4.6, -11.2, 1.9, 2.5, irisColor, blinking, expression === 'fierce');
+
+    // 표정 입매
+    ctx.strokeStyle = '#7c2d12';
+    ctx.lineWidth = 1.15;
+    if (swinging) {
+      ctx.fillStyle = '#fb7185';
+      ctx.beginPath();
+      ctx.ellipse(2.1, -7.2, 2.1, 1.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else if (expression === 'gentle') {
+      ctx.beginPath();
+      ctx.arc(2.0, -7.8, 2.1, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(0.4, -7.4);
+      ctx.quadraticCurveTo(2.3, -6.1, 4.0, -7.6);
+      ctx.stroke();
+    }
+  }
+
   renderHero(ctx, hero, sx, sy, uScale, vw) {
     const hx = hero.x * sx;
     const hy = hero.y * sy;
-    const hr = 22 * uScale;
+    const hr = 23 * uScale;
     const nowSec = performance.now() * 0.001;
     const heroLv = this.levels[hero.type] || 1;
     const tier = Math.min(3, Math.floor((heroLv - 1) / 25)); // 0:기본, 1:실버(25+), 2:골드(50+), 3:신화(75~100)
     const swing = hero.attackAnim > 0 ? Math.sin((hero.attackAnim / 0.24) * Math.PI) : 0;
-    const bob = Math.sin(nowSec * 3.6 + hero.uid * 1.3) * 1.4;
+    const bob = Math.sin(nowSec * 3.8 + hero.uid * 1.3) * 1.5;
+    const blinking = Math.sin(nowSec * 1.15 + hero.uid * 2.9) > 0.965 && swing === 0;
 
     // 1. 발밑 그림자 및 고레벨 마법진/버프 오라
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.44)';
     ctx.beginPath();
-    ctx.ellipse(hx, hy + hr * 0.95, hr * 0.95, Math.max(4, 6.5 * uScale), 0, 0, Math.PI * 2);
+    ctx.ellipse(hx, hy + hr * 0.94, hr * 0.92, Math.max(4, 6.2 * uScale), 0, 0, Math.PI * 2);
     ctx.fill();
 
     if (tier >= 2) {
       ctx.save();
-      ctx.strokeStyle = tier === 3 ? 'rgba(250, 204, 21, 0.7)' : 'rgba(56, 189, 248, 0.5)';
+      ctx.strokeStyle = tier === 3 ? 'rgba(250, 204, 21, 0.78)' : 'rgba(56, 189, 248, 0.56)';
       ctx.lineWidth = Math.max(1.2, 1.8 * uScale);
       ctx.beginPath();
       ctx.ellipse(hx, hy + hr * 0.88, hr * 1.12, Math.max(5, 8 * uScale), 0, 0, Math.PI * 2);
@@ -2845,370 +2997,523 @@ class DefendersGame {
     }
 
     if (this.globalBuffs.clericHasteTimer > 0) {
-      ctx.strokeStyle = 'rgba(250, 204, 21, 0.68)';
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.72)';
       ctx.lineWidth = Math.max(1.5, 2 * uScale);
       ctx.beginPath();
       ctx.arc(hx, hy, hr + 3.5 * uScale, 0, Math.PI * 2);
       ctx.stroke();
     }
 
-    // 2. 섬세한 커스텀 2D 캐릭터 일러스트 렌더링 (로컬 좌표계)
+    // 2. 리얼하고 귀여운 치비 RPG 영웅 렌더링
     ctx.save();
     ctx.translate(hx + swing * 4.5 * uScale, hy + bob * uScale);
     ctx.scale(uScale, uScale);
 
-    // 신화 티어(Lv.75+) 빛의 날개 장식
+    // 신화 티어(Lv.75+) 깃털 빛의 날개
     if (tier >= 3) {
-      ctx.fillStyle = 'rgba(254, 240, 138, 0.65)';
+      const wingWave = Math.sin(nowSec * 5 + hero.uid) * 2.5;
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.82)';
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(-4, -2);
-      ctx.quadraticCurveTo(-24, -18, -20, 2);
-      ctx.quadraticCurveTo(-15, 8, -4, 4);
+      ctx.quadraticCurveTo(-24, -20 + wingWave, -22, 0);
+      ctx.quadraticCurveTo(-18, 9, -5, 5);
+      ctx.closePath();
       ctx.fill();
+      ctx.stroke();
     }
 
-    const capeWave = Math.sin(nowSec * 5.2 + hero.uid) * 2.5;
+    const capeWave = Math.sin(nowSec * 5.2 + hero.uid) * 2.6;
 
     if (hero.type === 'knight') {
-      // 망토
-      ctx.fillStyle = tier >= 2 ? '#1d4ed8' : '#1e40af';
+      // 입체 망토
+      const capeGrad = ctx.createLinearGradient(-18, -4, -3, 18);
+      capeGrad.addColorStop(0, tier >= 2 ? '#2563eb' : '#1d4ed8');
+      capeGrad.addColorStop(1, '#1e3a8a');
+      ctx.fillStyle = capeGrad;
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.1;
       ctx.beginPath();
-      ctx.moveTo(-6, -6);
-      ctx.quadraticCurveTo(-19, 4 + capeWave, -16, 17);
-      ctx.lineTo(-4, 14);
+      ctx.moveTo(-5, -5);
+      ctx.quadraticCurveTo(-21, 4 + capeWave, -17, 17);
+      ctx.quadraticCurveTo(-10, 18, -4, 14);
       ctx.closePath();
       ctx.fill();
+      ctx.stroke();
 
-      // 강철 부츠
-      ctx.fillStyle = '#64748b';
-      ctx.fillRect(-7, 12, 5, 7);
-      ctx.fillRect(1, 12, 5, 7);
+      // 둥근 강철 부츠
+      ctx.fillStyle = '#475569';
+      ctx.strokeStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.ellipse(-4.5, 16, 4.2, 3.2, 0, 0, Math.PI * 2);
+      ctx.ellipse(4.0, 16, 4.2, 3.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
 
-      // 판금 갑옷 몸통
-      ctx.fillStyle = tier >= 1 ? '#cbd5e1' : '#94a3b8';
+      // 광택 판금 갑옷
+      const armorGrad = ctx.createLinearGradient(-10, -4, 10, 14);
+      armorGrad.addColorStop(0, '#f8fafc');
+      armorGrad.addColorStop(0.55, tier >= 1 ? '#cbd5e1' : '#94a3b8');
+      armorGrad.addColorStop(1, '#475569');
+      ctx.fillStyle = armorGrad;
       ctx.strokeStyle = '#1e293b';
-      ctx.lineWidth = 1.4;
+      ctx.lineWidth = 1.3;
       ctx.beginPath();
-      ctx.moveTo(-9, -4);
-      ctx.lineTo(8, -4);
-      ctx.lineTo(7, 13);
-      ctx.lineTo(-8, 13);
+      ctx.moveTo(-9, -3);
+      ctx.quadraticCurveTo(0, -6, 9, -3);
+      ctx.lineTo(8, 13);
+      ctx.quadraticCurveTo(0, 15.5, -8, 13);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
-      // 흉갑 십자 문양
-      ctx.strokeStyle = '#fbbf24';
-      ctx.lineWidth = 1.6;
+      // 흉갑 황금 십자 장식 & 견갑
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.moveTo(0, -1);
-      ctx.lineTo(0, 9);
-      ctx.moveTo(-4, 3);
-      ctx.lineTo(4, 3);
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, 10);
+      ctx.moveTo(-4, 4);
+      ctx.lineTo(4, 4);
       ctx.stroke();
-
-      // 기사 투구 & 깃털 장식
-      ctx.fillStyle = tier >= 2 ? '#facc15' : '#3b82f6';
-      ctx.beginPath();
-      ctx.moveTo(-2, -20);
-      ctx.quadraticCurveTo(-14, -25 + capeWave * 0.5, -13, -13);
-      ctx.quadraticCurveTo(-6, -14, -2, -16);
-      ctx.fill();
 
       ctx.fillStyle = '#e2e8f0';
       ctx.strokeStyle = '#1e293b';
-      ctx.lineWidth = 1.4;
+      ctx.lineWidth = 1.1;
       ctx.beginPath();
-      ctx.arc(0, -11, 8.5, 0, Math.PI * 2);
+      ctx.arc(-8.5, -1, 4.6, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      // 바이저 슬릿 & 눈빛
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(-2, -13, 8, 3.2);
-      ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(2, -12.3, 3, 1.8);
+      // 귀여운 얼굴 (오픈 바이저 투구)
+      this.drawCuteHeroHead(ctx, {
+        irisColor: '#38bdf8',
+        blinking,
+        swinging: swing > 0.35,
+        expression: 'happy'
+      });
 
-      // 오른손 장검 (공격 시 회전)
+      // 투구 깃털 장식
+      ctx.fillStyle = tier >= 2 ? '#facc15' : '#3b82f6';
+      ctx.strokeStyle = '#1e3a8a';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(-2, -20);
+      ctx.quadraticCurveTo(-15, -27 + capeWave * 0.6, -15, -14);
+      ctx.quadraticCurveTo(-8, -15, -2, -17);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // 광택 기사 투구 크라운 (얼굴이 보이도록 상단 덮개)
+      const helmGrad = ctx.createLinearGradient(-9, -21, 9, -12);
+      helmGrad.addColorStop(0, '#ffffff');
+      helmGrad.addColorStop(0.6, '#cbd5e1');
+      helmGrad.addColorStop(1, '#64748b');
+      ctx.fillStyle = helmGrad;
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.arc(0, -13, 9.5, Math.PI * 1.02, Math.PI * 1.98);
+      ctx.quadraticCurveTo(0, -14.5, -9.5, -13);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // 투구 황금 테두리
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-8.5, -14);
+      ctx.quadraticCurveTo(0, -16.5, 8.5, -14);
+      ctx.stroke();
+
+      // 오른손 강철 브로드소드
       ctx.save();
-      ctx.translate(-2, 1);
-      ctx.rotate(-0.45 + swing * 1.15);
-      ctx.fillStyle = tier >= 1 ? '#f8fafc' : '#cbd5e1';
+      ctx.translate(-3, 2);
+      ctx.rotate(-0.45 + swing * 1.2);
+      const bladeGrad = ctx.createLinearGradient(0, -4, 22, 2);
+      bladeGrad.addColorStop(0, '#ffffff');
+      bladeGrad.addColorStop(0.5, '#cbd5e1');
+      bladeGrad.addColorStop(1, '#94a3b8');
+      ctx.fillStyle = bladeGrad;
       ctx.strokeStyle = '#334155';
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(0, -2);
-      ctx.lineTo(18, -4);
-      ctx.lineTo(22, -1);
-      ctx.lineTo(18, 2);
-      ctx.lineTo(0, 1);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#fbbf24';
-      ctx.fillRect(-1, -5, 3, 9);
-      ctx.restore();
-
-      // 왼손 대형 카이트 실드
-      ctx.fillStyle = hero.shieldBuffTimer > 0 ? '#38bdf8' : '#2563eb';
-      ctx.strokeStyle = tier >= 1 ? '#fde047' : '#e2e8f0';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(6, -6);
-      ctx.lineTo(16, -6);
-      ctx.lineTo(16, 5);
-      ctx.quadraticCurveTo(11, 15, 6, 5);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-    } else if (hero.type === 'warrior') {
-      // 진홍색 전장 스카프
-      ctx.fillStyle = '#dc2626';
-      ctx.beginPath();
-      ctx.moveTo(-5, -5);
-      ctx.quadraticCurveTo(-21, -2 + capeWave, -19, 12);
-      ctx.lineTo(-6, 6);
-      ctx.closePath();
-      ctx.fill();
-
-      // 전투 부츠
-      ctx.fillStyle = '#451a03';
-      ctx.fillRect(-8, 12, 5.5, 7);
-      ctx.fillRect(2, 12, 5.5, 7);
-
-      // 흑철·가죽 브리간딘 갑주
-      ctx.fillStyle = '#7f1d1d';
-      ctx.strokeStyle = '#1f2937';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.moveTo(-9, -4);
-      ctx.lineTo(9, -4);
-      ctx.lineTo(8, 13);
-      ctx.lineTo(-8, 13);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // 금색 벨트 및 견갑
-      ctx.fillStyle = '#fbbf24';
-      ctx.fillRect(-8, 7, 16, 3);
-      ctx.fillStyle = tier >= 1 ? '#fca5a5' : '#991b1b';
-      ctx.beginPath();
-      ctx.arc(-8, -2, 5, 0, Math.PI * 2);
-      ctx.fill();
-
-      // 얼굴 & 야성적인 헤어·머리띠
-      ctx.fillStyle = '#fed7aa';
-      ctx.beginPath();
-      ctx.arc(0, -11, 7.8, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#ef4444';
-      ctx.fillRect(-8, -15, 16, 3.2);
-
-      // 날카로운 흑발 & 뿔 장식
-      ctx.fillStyle = '#1e293b';
-      ctx.beginPath();
-      ctx.moveTo(-9, -14);
-      ctx.lineTo(-5, -22);
-      ctx.lineTo(0, -17);
-      ctx.lineTo(4, -23);
-      ctx.lineTo(8, -14);
-      ctx.closePath();
-      ctx.fill();
-
-      // 강렬한 눈매
-      ctx.fillStyle = '#111827';
-      ctx.fillRect(1, -11.5, 4.5, 2.2);
-
-      // 양손 대검 (참격 스윙 애니메이션)
-      ctx.save();
-      ctx.translate(4, 1);
-      ctx.rotate(-0.85 + swing * 1.65);
-      ctx.fillStyle = tier >= 2 ? '#fef08a' : '#e2e8f0';
-      ctx.strokeStyle = '#dc2626';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.moveTo(0, -3.5);
-      ctx.lineTo(22, -4.5);
-      ctx.lineTo(27, 0);
-      ctx.lineTo(22, 4.5);
-      ctx.lineTo(0, 3.5);
+      ctx.moveTo(0, -2.2);
+      ctx.lineTo(18, -3.6);
+      ctx.lineTo(22.5, -0.5);
+      ctx.lineTo(18, 2.4);
+      ctx.lineTo(0, 1.4);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#f59e0b';
-      ctx.fillRect(-2, -7, 3.5, 14);
+      ctx.fillRect(-1.5, -5.2, 3.2, 9.5);
       ctx.restore();
-    } else if (hero.type === 'archer') {
-      // 화살통 (등 뒤)
-      ctx.fillStyle = '#78350f';
-      ctx.fillRect(-12, -12, 5, 14);
-      ctx.fillStyle = '#fde047';
-      ctx.fillRect(-13, -15, 2, 4);
-      ctx.fillRect(-10, -15, 2, 4);
 
-      // 숲의 레인저 망토
-      ctx.fillStyle = '#15803d';
+      // 왼손 입체 카이트 방패 + 보석
+      const shieldGrad = ctx.createLinearGradient(6, -6, 17, 14);
+      shieldGrad.addColorStop(0, hero.shieldBuffTimer > 0 ? '#7dd3fc' : '#60a5fa');
+      shieldGrad.addColorStop(1, hero.shieldBuffTimer > 0 ? '#0284c7' : '#1d4ed8');
+      ctx.fillStyle = shieldGrad;
+      ctx.strokeStyle = tier >= 1 ? '#fde047' : '#f1f5f9';
+      ctx.lineWidth = 1.9;
       ctx.beginPath();
-      ctx.moveTo(-5, -5);
-      ctx.quadraticCurveTo(-18, 5 + capeWave, -14, 16);
-      ctx.lineTo(-3, 13);
-      ctx.closePath();
-      ctx.fill();
-
-      // 가죽 부츠 & 튜닉
-      ctx.fillStyle = '#713f12';
-      ctx.fillRect(-6, 12, 4.5, 7);
-      ctx.fillRect(2, 12, 4.5, 7);
-
-      ctx.fillStyle = '#16a34a';
-      ctx.strokeStyle = '#14532d';
-      ctx.lineWidth = 1.3;
-      ctx.beginPath();
-      ctx.moveTo(-8, -4);
-      ctx.lineTo(7, -4);
-      ctx.lineTo(8, 13);
-      ctx.lineTo(-7, 13);
+      ctx.moveTo(6.5, -5.5);
+      ctx.lineTo(17.5, -5.5);
+      ctx.lineTo(17.5, 5.5);
+      ctx.quadraticCurveTo(12, 16, 6.5, 5.5);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-
-      // 대각선 가죽 스트랩
-      ctx.strokeStyle = '#a16207';
-      ctx.lineWidth = 2.2;
+      ctx.fillStyle = '#fef08a';
       ctx.beginPath();
-      ctx.moveTo(-6, -3);
-      ctx.lineTo(6, 11);
-      ctx.stroke();
-
-      // 엘프 귀 & 얼굴 & 후드 모자
-      ctx.fillStyle = '#ffedd5';
-      ctx.beginPath();
-      ctx.arc(0, -11, 7.5, 0, Math.PI * 2);
+      ctx.arc(12, 2.5, 2.3, 0, Math.PI * 2);
       ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(-6, -11);
-      ctx.lineTo(-12, -13);
-      ctx.lineTo(-6, -8);
-      ctx.fill();
-
-      ctx.fillStyle = '#15803d';
-      ctx.beginPath();
-      ctx.moveTo(-9, -12);
-      ctx.quadraticCurveTo(-2, -23, 9, -13);
-      ctx.closePath();
-      ctx.fill();
-
-      // 깃털 장식 & 에메랄드 눈동자
-      ctx.strokeStyle = '#fde047';
-      ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      ctx.moveTo(-3, -18);
-      ctx.quadraticCurveTo(-10, -24, -12, -20);
-      ctx.stroke();
-
-      ctx.fillStyle = '#059669';
-      ctx.fillRect(2.5, -12, 2.5, 2.5);
-
-      // 리커브 장궁 & 화살
-      ctx.save();
-      ctx.translate(9 - swing * 2.5, 0);
-      ctx.strokeStyle = tier >= 2 ? '#fde047' : '#d97706';
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.arc(-3, 0, 13, -1.15, 1.15);
-      ctx.stroke();
-
-      ctx.strokeStyle = '#e2e8f0';
+    } else if (hero.type === 'warrior') {
+      // 휘날리는 진홍 스카프 꼬리
+      ctx.fillStyle = '#dc2626';
+      ctx.strokeStyle = '#7f1d1d';
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(2, -11.5);
-      ctx.lineTo(-2 - swing * 3, 0);
-      ctx.lineTo(2, 11.5);
+      ctx.moveTo(-6, -6);
+      ctx.quadraticCurveTo(-22, -4 + capeWave, -20, 10);
+      ctx.quadraticCurveTo(-13, 10, -6, 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // 전투 부츠
+      ctx.fillStyle = '#451a03';
+      ctx.strokeStyle = '#1c1917';
+      ctx.beginPath();
+      ctx.ellipse(-4.5, 16, 4.3, 3.2, 0, 0, Math.PI * 2);
+      ctx.ellipse(4.5, 16, 4.3, 3.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // 진홍·가죽 갑주 + 털 장식 견갑
+      const bodyGrad = ctx.createLinearGradient(-10, -4, 10, 14);
+      bodyGrad.addColorStop(0, '#b91c1c');
+      bodyGrad.addColorStop(1, '#450a0a');
+      ctx.fillStyle = bodyGrad;
+      ctx.strokeStyle = '#1e1b2e';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(-9.5, -3);
+      ctx.lineTo(9.5, -3);
+      ctx.lineTo(8.5, 13.5);
+      ctx.quadraticCurveTo(0, 15.5, -8.5, 13.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // 금색 버클 벨트
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(-8.5, 7, 17, 3.2);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(-2.5, 6.5, 5, 4.2);
+
+      // 복슬복슬한 흰 털 견갑
+      ctx.fillStyle = '#f5f5f4';
+      ctx.strokeStyle = '#78716c';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(-8.5, -2.5, 4.5, 0, Math.PI * 2);
+      ctx.arc(-5, -3.8, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // 당차고 귀여운 얼굴
+      this.drawCuteHeroHead(ctx, {
+        irisColor: '#f59e0b',
+        blinking,
+        swinging: swing > 0.3,
+        expression: 'fierce'
+      });
+
+      // 풍성한 뾰족 흑갈색 헤어 + 하이라이트 + 진홍 머리띠
+      ctx.fillStyle = '#3b1f1a';
+      ctx.strokeStyle = '#1c1917';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(-9.5, -12);
+      ctx.lineTo(-11, -19);
+      ctx.lineTo(-5.5, -23.5);
+      ctx.lineTo(-1, -19);
+      ctx.lineTo(3.5, -24);
+      ctx.lineTo(7, -18.5);
+      ctx.lineTo(10, -15.5);
+      ctx.lineTo(8.5, -12);
+      ctx.quadraticCurveTo(0, -15.5, -9.5, -12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(-9.2, -16.2, 18.4, 3);
+
+      // 입체 양손 대검 (화염 광채 엣지)
+      ctx.save();
+      ctx.translate(4.5, 2);
+      ctx.rotate(-0.85 + swing * 1.7);
+      const gsGrad = ctx.createLinearGradient(0, -5, 28, 5);
+      gsGrad.addColorStop(0, '#ffffff');
+      gsGrad.addColorStop(0.55, tier >= 2 ? '#fde047' : '#cbd5e1');
+      gsGrad.addColorStop(1, '#ef4444');
+      ctx.fillStyle = gsGrad;
+      ctx.strokeStyle = '#991b1b';
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.moveTo(0, -3.8);
+      ctx.lineTo(22.5, -5.2);
+      ctx.lineTo(28, 0);
+      ctx.lineTo(22.5, 5.2);
+      ctx.lineTo(0, 3.8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(-2, -7.2, 3.8, 14.4);
+      ctx.restore();
+    } else if (hero.type === 'archer') {
+      // 등 뒤 화살통 + 깃털 화살
+      ctx.fillStyle = '#78350f';
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 1;
+      ctx.fillRect(-13, -11, 5.5, 14);
+      ctx.strokeRect(-13, -11, 5.5, 14);
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(-14, -15, 2.2, 4.5);
+      ctx.fillRect(-10.5, -15.5, 2.2, 5);
+
+      // 에메랄드 레인저 망토
+      const cloakGrad = ctx.createLinearGradient(-18, -4, -2, 17);
+      cloakGrad.addColorStop(0, '#22c55e');
+      cloakGrad.addColorStop(1, '#14532d');
+      ctx.fillStyle = cloakGrad;
+      ctx.strokeStyle = '#052e16';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(-5, -4);
+      ctx.quadraticCurveTo(-19, 5 + capeWave, -15, 16);
+      ctx.lineTo(-4, 13);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // 부츠 & 숲의 튜닉
+      ctx.fillStyle = '#713f12';
+      ctx.beginPath();
+      ctx.ellipse(-4, 16, 3.8, 3, 0, 0, Math.PI * 2);
+      ctx.ellipse(4, 16, 3.8, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const tunicGrad = ctx.createLinearGradient(-8, -4, 8, 14);
+      tunicGrad.addColorStop(0, '#4ade80');
+      tunicGrad.addColorStop(1, '#15803d');
+      ctx.fillStyle = tunicGrad;
+      ctx.strokeStyle = '#14532d';
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.moveTo(-8, -3);
+      ctx.lineTo(8, -3);
+      ctx.lineTo(9.5, 13.5);
+      ctx.quadraticCurveTo(0, 15.5, -9, 13.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = '#b45309';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-6, -2);
+      ctx.lineTo(6.5, 12);
+      ctx.stroke();
+
+      // 귀여운 엘프 귀 (볼터치 팁)
+      ctx.fillStyle = '#fed7ba';
+      ctx.strokeStyle = '#7c2d12';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(-8, -11.5);
+      ctx.lineTo(-15.5, -14);
+      ctx.lineTo(-8, -7.8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // 상큼한 엘프 얼굴
+      this.drawCuteHeroHead(ctx, {
+        irisColor: '#10b981',
+        blinking,
+        swinging: swing > 0.35,
+        expression: 'happy'
+      });
+
+      // 부드러운 금발 앞머리 + 레인저 모자 & 황금 깃털
+      ctx.fillStyle = '#fde047';
+      ctx.strokeStyle = '#a16207';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(-9, -12);
+      ctx.quadraticCurveTo(-5, -18, 0, -15.5);
+      ctx.quadraticCurveTo(5, -18, 9, -12);
+      ctx.lineTo(8, -15);
+      ctx.lineTo(-8, -15);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#15803d';
+      ctx.strokeStyle = '#052e16';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(-10.5, -14.5);
+      ctx.quadraticCurveTo(-1, -25.5, 10.5, -14.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-2, -20.5);
+      ctx.quadraticCurveTo(-11, -26.5 + capeWave * 0.4, -14, -21);
+      ctx.stroke();
+
+      // 정밀 리커브 장궁
+      ctx.save();
+      ctx.translate(9.5 - swing * 2.5, 1);
+      ctx.strokeStyle = tier >= 2 ? '#fde047' : '#d97706';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(-3, 0, 13.5, -1.15, 1.15);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(2.2, -12);
+      ctx.lineTo(-2 - swing * 3.5, 0);
+      ctx.lineTo(2.2, 12);
       ctx.stroke();
 
       if (swing < 0.6) {
-        ctx.strokeStyle = '#86efac';
-        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = '#4ade80';
+        ctx.lineWidth = 1.9;
         ctx.beginPath();
         ctx.moveTo(-1, 0);
-        ctx.lineTo(14, 0);
+        ctx.lineTo(14.5, 0);
         ctx.stroke();
       }
       ctx.restore();
     } else if (hero.type === 'cleric') {
-      // 머리 위 신성 헤일로 링
+      // 머리 위 빛나는 신성 헤일로
       ctx.strokeStyle = '#fde047';
-      ctx.lineWidth = 1.8;
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.ellipse(0, -22, 7.5, 2.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, -23.5, 8.2, 2.7, 0, 0, Math.PI * 2);
       ctx.stroke();
 
-      // 백색·금빛 사제 로브
-      ctx.fillStyle = '#f8fafc';
+      // 레이어드 순백·금빛 사제 드레스
+      const robeGrad = ctx.createLinearGradient(-10, -4, 10, 18);
+      robeGrad.addColorStop(0, '#ffffff');
+      robeGrad.addColorStop(0.7, '#f1f5f9');
+      robeGrad.addColorStop(1, '#cbd5e1');
+      ctx.fillStyle = robeGrad;
       ctx.strokeStyle = '#eab308';
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.moveTo(-7, -4);
-      ctx.lineTo(7, -4);
-      ctx.lineTo(10, 17);
-      ctx.lineTo(-10, 17);
+      ctx.moveTo(-7.5, -3);
+      ctx.lineTo(7.5, -3);
+      ctx.lineTo(11.5, 17);
+      ctx.quadraticCurveTo(0, 19.5, -11.5, 17);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
-      // 금빛 스톨(영대) 리본
+      // 하늘빛 리본 & 금빛 영대
       ctx.fillStyle = '#eab308';
-      ctx.fillRect(-4, -3, 2.5, 18);
-      ctx.fillRect(1.5, -3, 2.5, 18);
-
-      // 온화한 얼굴 & 주교 서클릿
-      ctx.fillStyle = '#ffedd5';
-      ctx.beginPath();
-      ctx.arc(0, -11, 7.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#fef08a';
-      ctx.beginPath();
-      ctx.arc(-2, -13, 7.8, Math.PI, 0);
-      ctx.fill();
+      ctx.fillRect(-4.2, -2, 2.6, 18);
+      ctx.fillRect(1.6, -2, 2.6, 18);
       ctx.fillStyle = '#38bdf8';
       ctx.beginPath();
-      ctx.arc(2, -14, 2, 0, Math.PI * 2);
+      ctx.arc(0, 1.5, 2.6, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(2, -11, 2.4, 2);
+      // 뒷머리 (부드러운 라벤더-실버 단발)
+      ctx.fillStyle = '#c4b5fd';
+      ctx.strokeStyle = '#6d28d9';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.ellipse(-1, -11, 10.6, 9.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
 
-      // 날개 달린 태양 성소 지팡이
+      // 포근하고 사랑스러운 얼굴
+      this.drawCuteHeroHead(ctx, {
+        irisColor: '#60a5fa',
+        blinking,
+        swinging: swing > 0.35,
+        expression: 'gentle'
+      });
+
+      // 앞머리 & 사파이어 보석 서클릿
+      ctx.fillStyle = '#ddd6fe';
+      ctx.strokeStyle = '#6d28d9';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(0, -13.5, 9.5, Math.PI * 1.05, Math.PI * 1.95);
+      ctx.quadraticCurveTo(0, -13, -9.2, -13.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(-7, -17.5, 14, 2.4);
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(1, -16.5, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 날개 달린 태양 크리스탈 지팡이
       ctx.save();
-      ctx.translate(10, 2 - swing * 4);
-      ctx.strokeStyle = '#f59e0b';
-      ctx.lineWidth = 2.4;
+      ctx.translate(11, 2 - swing * 4);
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.moveTo(0, -16);
-      ctx.lineTo(0, 15);
+      ctx.lineTo(0, 15.5);
       ctx.stroke();
 
       ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 0.9;
       ctx.beginPath();
       ctx.moveTo(0, -15);
-      ctx.quadraticCurveTo(-8, -21, -6, -12);
+      ctx.quadraticCurveTo(-9, -22, -6.5, -11.5);
       ctx.moveTo(0, -15);
-      ctx.quadraticCurveTo(8, -21, 6, -12);
+      ctx.quadraticCurveTo(9, -22, 6.5, -11.5);
       ctx.fill();
+      ctx.stroke();
 
-      ctx.fillStyle = swing > 0 ? '#fef08a' : '#fbbf24';
+      const orbGrad = ctx.createRadialGradient(-1, -17, 1, 0, -16, 5.5 + swing * 2.5);
+      orbGrad.addColorStop(0, '#ffffff');
+      orbGrad.addColorStop(0.5, '#fde047');
+      orbGrad.addColorStop(1, '#f59e0b');
+      ctx.fillStyle = orbGrad;
       ctx.beginPath();
-      ctx.arc(0, -16, 4.2 + swing * 2, 0, Math.PI * 2);
+      ctx.arc(0, -16, 4.6 + swing * 2.2, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
 
     ctx.restore();
 
-    // 3. 체력 바 & 레벨·저지 현황 배지
+    // 3. 체력 바 & 저지 현황 배지
     const barW = Math.min(CONFIG.CANVAS.colWidth * sx - 4, Math.max(26, 46 * uScale));
     const barH = Math.max(4, Math.round(6 * uScale));
     const bx = hx - barW * 0.5;
@@ -3233,10 +3538,10 @@ class DefendersGame {
     const ey = enemy.y * sy;
     const er = enemy.radius * uScale;
     const nowSec = performance.now() * 0.001;
-    const stride = enemy.blockedById ? 0 : Math.sin(nowSec * 8 + enemy.uid) * 2.2;
+    const stride = enemy.blockedById ? 0 : Math.sin(nowSec * 8.5 + enemy.uid) * 2.4;
     const swing = enemy.attackAnim > 0 ? Math.sin((enemy.attackAnim / 0.24) * Math.PI) : 0;
 
-    // 1. 발밑 그림자 & 보스 전용 회전 마법진 오라
+    // 1. 발밑 그림자 & 보스 회전 마법진 오라
     ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
     ctx.beginPath();
     ctx.ellipse(ex, ey + er * 0.96, er * 0.98, Math.max(3.5, 6.5 * uScale), 0, 0, Math.PI * 2);
@@ -3245,10 +3550,10 @@ class DefendersGame {
     if (enemy.isBoss) {
       ctx.save();
       ctx.strokeStyle = enemy.color;
-      ctx.globalAlpha = 0.55 + Math.sin(nowSec * 4) * 0.2;
+      ctx.globalAlpha = 0.58 + Math.sin(nowSec * 4) * 0.22;
       ctx.lineWidth = Math.max(2, 2.8 * uScale);
       ctx.beginPath();
-      ctx.ellipse(ex, ey + er * 0.9, er * 1.25, Math.max(6, 10 * uScale), 0, 0, Math.PI * 2);
+      ctx.ellipse(ex, ey + er * 0.9, er * 1.28, Math.max(6, 10 * uScale), 0, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }
@@ -3261,294 +3566,406 @@ class DefendersGame {
       ctx.stroke();
     }
 
-    // 2. 몬스터·보스별 정밀 커스텀 2D 일러스트 렌더링 (좌측 성문 방향 주시)
+    // 2. 리얼하고 개성·귀여움이 살아있는 몬스터·보스 일러스트 (좌측 성문 방향 주시)
     const unitRatio = enemy.radius / 20;
     ctx.save();
-    ctx.translate(ex - swing * 4.5 * uScale, ey - Math.abs(stride) * 0.6 * uScale);
+    ctx.translate(ex - swing * 4.5 * uScale, ey - Math.abs(stride) * 0.65 * uScale);
     ctx.scale(uScale * unitRatio, uScale * unitRatio);
 
     if (enemy.type === 'bat') {
-      const flap = Math.sin(nowSec * 18 + enemy.uid) * 10;
-      ctx.fillStyle = '#312e81';
+      const flap = Math.sin(nowSec * 19 + enemy.uid) * 10.5;
+      const wingGrad = ctx.createLinearGradient(-22, -12, 22, 8);
+      wingGrad.addColorStop(0, '#4338ca');
+      wingGrad.addColorStop(1, '#1e1b4b');
+      ctx.fillStyle = wingGrad;
       ctx.strokeStyle = '#38bdf8';
       ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.moveTo(0, -2);
-      ctx.quadraticCurveTo(-18, -16 + flap, -22, 4 + flap * 0.5);
-      ctx.quadraticCurveTo(-10, 4, 0, 3);
+      ctx.quadraticCurveTo(-18, -18 + flap, -23, 4 + flap * 0.5);
+      ctx.quadraticCurveTo(-12, 5, 0, 3);
       ctx.moveTo(0, -2);
-      ctx.quadraticCurveTo(18, -16 + flap, 22, 4 + flap * 0.5);
-      ctx.quadraticCurveTo(10, 4, 0, 3);
+      ctx.quadraticCurveTo(18, -18 + flap, 23, 4 + flap * 0.5);
+      ctx.quadraticCurveTo(12, 5, 0, 3);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = '#1e1b4b';
+      // 통통하고 귀여운 박쥐 몸통 + 쫑긋 귀
+      const batBody = ctx.createRadialGradient(-2, -3, 1, 0, 0, 9.5);
+      batBody.addColorStop(0, '#4f46e5');
+      batBody.addColorStop(1, '#1e1b4b');
+      ctx.fillStyle = batBody;
+      ctx.strokeStyle = '#0f172a';
       ctx.beginPath();
-      ctx.arc(0, 0, 8.5, 0, Math.PI * 2);
+      ctx.arc(0, 0, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(-6, -6);
+      ctx.lineTo(-9, -14);
+      ctx.lineTo(-2, -8);
+      ctx.moveTo(6, -6);
+      ctx.lineTo(9, -14);
+      ctx.lineTo(2, -8);
       ctx.fill();
 
-      ctx.fillStyle = '#ef4444';
-      ctx.fillRect(-5, -2, 2.5, 2.2);
-      ctx.fillRect(-1, -2, 2.5, 2.2);
+      this.drawGlossyEye(ctx, -4.2, -1, 1.8, 2.2, '#f43f5e', false, true);
+      this.drawGlossyEye(ctx, 1.2, -1, 1.8, 2.2, '#f43f5e', false, true);
+      // 귀여운 송곳니
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-3.4, 3.2, 1.5, 2.4);
+      ctx.fillRect(0.2, 3.2, 1.5, 2.4);
     } else if (enemy.type === 'goblin') {
-      ctx.fillStyle = '#365314';
-      ctx.fillRect(-5 + stride * 0.4, 10, 4, 6);
-      ctx.fillRect(1 - stride * 0.4, 10, 4, 6);
-
-      ctx.fillStyle = '#78350f';
+      ctx.fillStyle = '#3f6212';
       ctx.beginPath();
-      ctx.moveTo(-7, -2);
-      ctx.lineTo(7, -2);
-      ctx.lineTo(6, 11);
-      ctx.lineTo(-6, 11);
+      ctx.ellipse(-3.5 + stride * 0.4, 15, 3.4, 2.6, 0, 0, Math.PI * 2);
+      ctx.ellipse(3.5 - stride * 0.4, 15, 3.4, 2.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#92400e';
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(-7.5, -2);
+      ctx.lineTo(7.5, -2);
+      ctx.lineTo(6.8, 12.5);
+      ctx.quadraticCurveTo(0, 14.5, -6.8, 12.5);
       ctx.closePath();
       ctx.fill();
+      ctx.stroke();
 
-      ctx.fillStyle = '#4ade80';
+      const gobSkin = ctx.createRadialGradient(-2, -12, 1, 0, -9.5, 9.5);
+      gobSkin.addColorStop(0, '#86efac');
+      gobSkin.addColorStop(0.7, '#22c55e');
+      gobSkin.addColorStop(1, '#15803d');
+      ctx.fillStyle = gobSkin;
+      ctx.strokeStyle = '#14532d';
       ctx.beginPath();
-      ctx.arc(0, -9, 7.5, 0, Math.PI * 2);
+      ctx.ellipse(0, -9.5, 8.6, 7.6, 0, 0, Math.PI * 2);
       ctx.fill();
+      ctx.stroke();
+
+      // 장난꾸러기 롱 이어
       ctx.beginPath();
-      ctx.moveTo(5, -10);
-      ctx.lineTo(15, -14);
-      ctx.lineTo(6, -6);
+      ctx.moveTo(6.5, -10.5);
+      ctx.lineTo(17, -14.5);
+      ctx.lineTo(7.5, -6);
+      ctx.closePath();
       ctx.fill();
+      ctx.stroke();
 
-      ctx.fillStyle = '#facc15';
-      ctx.fillRect(-5, -11, 3, 2.4);
+      this.drawGlossyEye(ctx, -4.5, -10, 1.9, 2.2, '#facc15', false, true);
+      this.drawGlossyEye(ctx, 1.0, -10, 1.8, 2.1, '#facc15', false, true);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-3.6, -5.6, 1.8, 2.2);
 
+      // 단검
       ctx.save();
-      ctx.translate(-8, 2);
-      ctx.rotate(0.3 - swing * 1.1);
-      ctx.fillStyle = '#cbd5e1';
+      ctx.translate(-8.5, 2);
+      ctx.rotate(0.3 - swing * 1.15);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.strokeStyle = '#334155';
       ctx.beginPath();
-      ctx.moveTo(0, -2);
-      ctx.lineTo(-12, 0);
-      ctx.lineTo(0, 2);
+      ctx.moveTo(0, -2.4);
+      ctx.lineTo(-13, 0);
+      ctx.lineTo(0, 2.4);
       ctx.closePath();
       ctx.fill();
+      ctx.stroke();
       ctx.restore();
     } else if (enemy.type === 'orc' || enemy.type === 'berserker') {
       const isZerk = enemy.type === 'berserker';
       ctx.fillStyle = '#292524';
-      ctx.fillRect(-6 + stride * 0.4, 11, 5, 7);
-      ctx.fillRect(2 - stride * 0.4, 11, 5, 7);
+      ctx.beginPath();
+      ctx.ellipse(-4.5 + stride * 0.4, 15.5, 4.2, 3, 0, 0, Math.PI * 2);
+      ctx.ellipse(4.5 - stride * 0.4, 15.5, 4.2, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
 
-      ctx.fillStyle = isZerk ? '#9f1239' : '#9a3412';
+      const torsoGrad = ctx.createLinearGradient(-10, -4, 10, 14);
+      torsoGrad.addColorStop(0, isZerk ? '#be123c' : '#c2410c');
+      torsoGrad.addColorStop(1, isZerk ? '#4c0519' : '#431407');
+      ctx.fillStyle = torsoGrad;
       ctx.strokeStyle = '#1c1917';
       ctx.lineWidth = 1.3;
       ctx.beginPath();
       ctx.moveTo(-10, -4);
       ctx.lineTo(10, -4);
-      ctx.lineTo(8, 12);
-      ctx.lineTo(-9, 12);
+      ctx.lineTo(8.8, 13);
+      ctx.quadraticCurveTo(0, 15.5, -9, 13);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = isZerk ? '#fb7185' : '#65a30d';
+      const headGrad = ctx.createRadialGradient(-2, -13, 1.5, 0, -10.5, 10);
+      headGrad.addColorStop(0, isZerk ? '#fda4af' : '#a3e635');
+      headGrad.addColorStop(1, isZerk ? '#e11d48' : '#4d7c0f');
+      ctx.fillStyle = headGrad;
+      ctx.strokeStyle = '#1c1917';
       ctx.beginPath();
-      ctx.arc(0, -10, 8.2, 0, Math.PI * 2);
+      ctx.ellipse(0, -10.5, 9.2, 8.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // 귀여운-야성 어금니 2개
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(-6, -5.5);
+      ctx.lineTo(-7.5, -9.8);
+      ctx.lineTo(-4, -6.5);
+      ctx.moveTo(0.5, -5.5);
+      ctx.lineTo(1.8, -9.5);
+      ctx.lineTo(-1.2, -6.5);
       ctx.fill();
 
-      ctx.fillStyle = '#f8fafc';
-      ctx.beginPath();
-      ctx.moveTo(-6, -6);
-      ctx.lineTo(-8, -10);
-      ctx.lineTo(-4, -7);
-      ctx.fill();
       if (isZerk) {
+        ctx.fillStyle = '#fef3c7';
+        ctx.strokeStyle = '#78350f';
         ctx.beginPath();
-        ctx.moveTo(-4, -16);
-        ctx.lineTo(-10, -23);
-        ctx.lineTo(-1, -17);
-        ctx.moveTo(4, -16);
-        ctx.lineTo(10, -23);
-        ctx.lineTo(1, -17);
+        ctx.moveTo(-5, -16.5);
+        ctx.quadraticCurveTo(-13, -22, -9, -25.5);
+        ctx.lineTo(-2, -17.5);
+        ctx.moveTo(5, -16.5);
+        ctx.quadraticCurveTo(13, -22, 9, -25.5);
+        ctx.lineTo(2, -17.5);
         ctx.fill();
-      }
-
-      ctx.fillStyle = '#fef08a';
-      ctx.fillRect(-5.5, -12, 3.2, 2.2);
-
-      ctx.save();
-      ctx.translate(-9, 0);
-      ctx.rotate(0.5 - swing * 1.3);
-      ctx.strokeStyle = '#78350f';
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.moveTo(0, -10);
-      ctx.lineTo(0, 10);
-      ctx.stroke();
-      ctx.fillStyle = isZerk ? '#f43f5e' : '#cbd5e1';
-      ctx.beginPath();
-      ctx.moveTo(0, -9);
-      ctx.quadraticCurveTo(-11, -12, -10, -2);
-      ctx.lineTo(0, -3);
-      ctx.fill();
-      ctx.restore();
-    } else if (enemy.type === 'skeleton') {
-      ctx.fillStyle = '#334155';
-      ctx.beginPath();
-      ctx.moveTo(-6, -4);
-      ctx.lineTo(7, -4);
-      ctx.lineTo(9, 14);
-      ctx.lineTo(-7, 14);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.strokeStyle = '#e2e8f0';
-      ctx.lineWidth = 1.6;
-      for (let r = 0; r < 3; r++) {
-        ctx.beginPath();
-        ctx.moveTo(-4, 0 + r * 3.5);
-        ctx.lineTo(4, 0 + r * 3.5);
         ctx.stroke();
       }
 
-      ctx.fillStyle = '#f1f5f9';
-      ctx.beginPath();
-      ctx.arc(0, -10, 7.5, 0, Math.PI * 2);
-      ctx.fill();
+      this.drawGlossyEye(ctx, -4.5, -11.5, 1.9, 2.2, '#fde047', false, true);
+      this.drawGlossyEye(ctx, 1.5, -11.5, 1.8, 2.1, '#fde047', false, true);
 
-      ctx.fillStyle = '#a855f7';
-      ctx.fillRect(-5, -11.5, 2.8, 2.8);
-
-      ctx.strokeStyle = '#cbd5e1';
-      ctx.lineWidth = 2;
+      // 양날 전투 도끼
+      ctx.save();
+      ctx.translate(-9.5, 1);
+      ctx.rotate(0.5 - swing * 1.35);
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 2.6;
       ctx.beginPath();
-      ctx.arc(-6, 1, 10, Math.PI * 0.65, Math.PI * 1.35);
+      ctx.moveTo(0, -11);
+      ctx.lineTo(0, 10);
       ctx.stroke();
-    } else if (enemy.type === 'darkmage') {
-      ctx.fillStyle = '#3b0764';
-      ctx.strokeStyle = '#a855f7';
+      ctx.fillStyle = isZerk ? '#fb7185' : '#e2e8f0';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(0, -10);
+      ctx.quadraticCurveTo(-12, -13, -11, -1);
+      ctx.lineTo(0, -3);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    } else if (enemy.type === 'skeleton') {
+      ctx.fillStyle = '#334155';
+      ctx.strokeStyle = '#0f172a';
       ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.moveTo(-6, -4);
-      ctx.lineTo(6, -4);
-      ctx.lineTo(10, 16);
-      ctx.lineTo(-9, 16);
+      ctx.moveTo(-6.5, -4);
+      ctx.lineTo(7.5, -4);
+      ctx.lineTo(9.5, 15);
+      ctx.lineTo(-7.5, 15);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = '#1e1b4b';
-      ctx.beginPath();
-      ctx.arc(0, -10, 6.8, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 1.8;
+      for (let r = 0; r < 3; r++) {
+        ctx.beginPath();
+        ctx.moveTo(-4, 0.5 + r * 3.4);
+        ctx.lineTo(4, 0.5 + r * 3.4);
+        ctx.stroke();
+      }
 
-      ctx.fillStyle = '#581c87';
+      const skullGrad = ctx.createRadialGradient(-2, -13, 1.5, 0, -10.5, 9);
+      skullGrad.addColorStop(0, '#ffffff');
+      skullGrad.addColorStop(1, '#cbd5e1');
+      ctx.fillStyle = skullGrad;
+      ctx.strokeStyle = '#334155';
       ctx.beginPath();
-      ctx.moveTo(-11, -13);
-      ctx.lineTo(11, -13);
-      ctx.lineTo(2, -26);
+      ctx.ellipse(0, -10.5, 8.4, 7.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      this.drawGlossyEye(ctx, -4.0, -10.5, 2.0, 2.3, '#a855f7', false, false);
+      this.drawGlossyEye(ctx, 1.4, -10.5, 1.8, 2.2, '#a855f7', false, false);
+
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(-6, 1, 10.5, Math.PI * 0.65, Math.PI * 1.35);
+      ctx.stroke();
+    } else if (enemy.type === 'darkmage') {
+      const cloakGrad = ctx.createLinearGradient(-8, -4, 10, 17);
+      cloakGrad.addColorStop(0, '#581c87');
+      cloakGrad.addColorStop(1, '#1e1b4b');
+      ctx.fillStyle = cloakGrad;
+      ctx.strokeStyle = '#c084fc';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(-6.5, -4);
+      ctx.lineTo(6.5, -4);
+      ctx.lineTo(10.5, 16.5);
+      ctx.quadraticCurveTo(0, 18.5, -9.5, 16.5);
       ctx.closePath();
       ctx.fill();
+      ctx.stroke();
 
-      ctx.fillStyle = '#e879f9';
-      ctx.fillRect(-4.5, -11, 2.6, 2.2);
-
-      const orbPulse = Math.sin(nowSec * 6 + enemy.uid) * 1.5;
-      ctx.fillStyle = '#c084fc';
+      ctx.fillStyle = '#0f172a';
       ctx.beginPath();
-      ctx.arc(-13, -3 + orbPulse, 4.2, 0, Math.PI * 2);
+      ctx.arc(0, -10, 7.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 스타일리시한 큰 마법사 모자
+      ctx.fillStyle = '#6b21a8';
+      ctx.strokeStyle = '#d8b4fe';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(-12.5, -13);
+      ctx.lineTo(12.5, -13);
+      ctx.lineTo(3, -27);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      this.drawGlossyEye(ctx, -3.8, -10, 1.8, 2.1, '#e879f9', false, false);
+      this.drawGlossyEye(ctx, 1.2, -10, 1.7, 2.0, '#e879f9', false, false);
+
+      const orbPulse = Math.sin(nowSec * 6 + enemy.uid) * 1.8;
+      const orbGrad = ctx.createRadialGradient(-14, -4 + orbPulse, 1, -13, -3 + orbPulse, 5);
+      orbGrad.addColorStop(0, '#ffffff');
+      orbGrad.addColorStop(0.5, '#e879f9');
+      orbGrad.addColorStop(1, '#7e22ce');
+      ctx.fillStyle = orbGrad;
+      ctx.beginPath();
+      ctx.arc(-13, -3 + orbPulse, 4.6, 0, Math.PI * 2);
       ctx.fill();
     } else if (enemy.type === 'golem' || enemy.type === 'ironknight') {
       const isKnight = enemy.type === 'ironknight';
-      ctx.fillStyle = isKnight ? '#334155' : '#2e1065';
-      ctx.strokeStyle = isKnight ? '#94a3b8' : '#a855f7';
+      const bodyGrad = ctx.createLinearGradient(-12, -8, 12, 14);
+      bodyGrad.addColorStop(0, isKnight ? '#64748b' : '#5b21b6');
+      bodyGrad.addColorStop(1, isKnight ? '#1e293b' : '#1e1b4b');
+      ctx.fillStyle = bodyGrad;
+      ctx.strokeStyle = isKnight ? '#cbd5e1' : '#c084fc';
       ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.moveTo(-11, -7);
-      ctx.lineTo(11, -7);
-      ctx.lineTo(13, 13);
-      ctx.lineTo(-12, 13);
+      ctx.moveTo(-11.5, -7);
+      ctx.lineTo(11.5, -7);
+      ctx.lineTo(13, 13.5);
+      ctx.lineTo(-12.5, 13.5);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
       ctx.fillStyle = isKnight ? '#475569' : '#4c1d95';
       ctx.beginPath();
-      ctx.arc(0, -12, 7.5, 0, Math.PI * 2);
+      ctx.arc(0, -12, 8.2, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = isKnight ? '#ef4444' : '#e879f9';
-      ctx.fillRect(-5, -13, 4.5, 2.4);
+      this.drawGlossyEye(ctx, -4.2, -12.2, 1.8, 2.0, isKnight ? '#ef4444' : '#e879f9', false, true);
+      this.drawGlossyEye(ctx, 1.2, -12.2, 1.7, 1.9, isKnight ? '#ef4444' : '#e879f9', false, true);
+
+      ctx.fillStyle = isKnight ? '#f43f5e' : '#e879f9';
       ctx.beginPath();
-      ctx.arc(0, 2, 3.8, 0, Math.PI * 2);
+      ctx.arc(0, 2.5, 3.8, 0, Math.PI * 2);
       ctx.fill();
 
       if (isKnight) {
-        ctx.fillStyle = '#1e293b';
-        ctx.strokeStyle = '#cbd5e1';
-        ctx.fillRect(-15, -5, 6, 16);
-        ctx.strokeRect(-15, -5, 6, 16);
+        const shGrad = ctx.createLinearGradient(-16, -6, -9, 13);
+        shGrad.addColorStop(0, '#94a3b8');
+        shGrad.addColorStop(1, '#1e293b');
+        ctx.fillStyle = shGrad;
+        ctx.strokeStyle = '#f1f5f9';
+        ctx.fillRect(-16, -6, 6.8, 17);
+        ctx.strokeRect(-16, -6, 6.8, 17);
       }
     } else {
-      const wingFlap = Math.sin(nowSec * 5) * 4;
+      // 5대 보스 고유 정밀·카리스마·귀여운 치비 군주 일러스트
+      const wingFlap = Math.sin(nowSec * 5.2) * 4.5;
       if (enemy.type === 'boss_balrog' || enemy.type === 'boss_dragon' || enemy.type === 'boss_ifrit') {
-        ctx.fillStyle = enemy.type === 'boss_dragon' ? 'rgba(8, 145, 178, 0.8)' : 'rgba(153, 27, 27, 0.82)';
+        const wGrad = ctx.createLinearGradient(2, -16, 24, 10);
+        wGrad.addColorStop(0, enemy.type === 'boss_dragon' ? '#22d3ee' : '#ef4444');
+        wGrad.addColorStop(1, enemy.type === 'boss_dragon' ? '#164e63' : '#450a0a');
+        ctx.fillStyle = wGrad;
         ctx.strokeStyle = enemy.color;
         ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.moveTo(2, -4);
-        ctx.quadraticCurveTo(24, -22 + wingFlap, 22, 5);
-        ctx.quadraticCurveTo(13, 8, 4, 6);
+        ctx.quadraticCurveTo(25, -24 + wingFlap, 23, 6);
+        ctx.quadraticCurveTo(13, 9, 4, 6);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
       }
 
-      ctx.fillStyle = '#18181b';
+      const bBody = ctx.createLinearGradient(-12, -6, 12, 15);
+      bBody.addColorStop(0, '#3f3f46');
+      bBody.addColorStop(1, '#18181b');
+      ctx.fillStyle = bBody;
       ctx.strokeStyle = enemy.color;
       ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.moveTo(-11, -5);
-      ctx.lineTo(11, -5);
-      ctx.lineTo(13, 14);
-      ctx.lineTo(-13, 14);
+      ctx.moveTo(-11.5, -5);
+      ctx.lineTo(11.5, -5);
+      ctx.lineTo(13.5, 14.5);
+      ctx.quadraticCurveTo(0, 17, -13.5, 14.5);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
       ctx.fillStyle = enemy.color;
       ctx.beginPath();
-      ctx.arc(0, 3, 4.5, 0, Math.PI * 2);
+      ctx.arc(0, 3.5, 4.6, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = enemy.type === 'boss_troll' ? '#059669' : enemy.type === 'boss_lich' ? '#e2e8f0' : '#27272a';
+      const bHeadColor =
+        enemy.type === 'boss_troll'
+          ? '#10b981'
+          : enemy.type === 'boss_lich'
+            ? '#f1f5f9'
+            : enemy.type === 'boss_dragon'
+              ? '#0891b2'
+              : '#27272a';
+      ctx.fillStyle = bHeadColor;
+      ctx.strokeStyle = enemy.color;
       ctx.beginPath();
-      ctx.arc(0, -11, 8.2, 0, Math.PI * 2);
+      ctx.ellipse(0, -11.5, 9.2, 8.4, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
+      // 황금 군주 왕관
       ctx.fillStyle = '#fbbf24';
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(-7, -17);
-      ctx.lineTo(-9, -25);
-      ctx.lineTo(-3, -19);
-      ctx.lineTo(0, -26);
-      ctx.lineTo(3, -19);
-      ctx.lineTo(9, -25);
-      ctx.lineTo(7, -17);
+      ctx.moveTo(-7.5, -17.5);
+      ctx.lineTo(-9.5, -26);
+      ctx.lineTo(-3, -20);
+      ctx.lineTo(0, -27.5);
+      ctx.lineTo(3, -20);
+      ctx.lineTo(9.5, -26);
+      ctx.lineTo(7.5, -17.5);
       ctx.closePath();
       ctx.fill();
+      ctx.stroke();
 
-      ctx.fillStyle = '#fef08a';
-      ctx.fillRect(-5.5, -12.5, 4, 2.5);
+      this.drawGlossyEye(ctx, -4.4, -12, 2.0, 2.4, '#fef08a', false, true);
+      this.drawGlossyEye(ctx, 1.8, -12, 1.9, 2.3, '#fef08a', false, true);
 
+      // 보스 전용 대형 무기
       ctx.save();
-      ctx.translate(-11, 1);
-      ctx.rotate(0.4 - swing * 1.2);
+      ctx.translate(-12, 1);
+      ctx.rotate(0.4 - swing * 1.25);
       ctx.fillStyle = enemy.color;
       ctx.strokeStyle = '#fde047';
       ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.moveTo(0, -14);
-      ctx.lineTo(-7, -6);
-      ctx.lineTo(-2, 12);
-      ctx.lineTo(3, 12);
+      ctx.moveTo(0, -15);
+      ctx.lineTo(-7.5, -6);
+      ctx.lineTo(-2.5, 13);
+      ctx.lineTo(3, 13);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
